@@ -74,3 +74,5 @@
 .admin-booking label{font-size:10px;font-weight:800}
 .admin-booking select{display:block;width:100%;margin-top:7px;padding:11px;border:1px solid #dce2e9;background:#fbfcfd;font:12px "DM Sans",sans-serif;text-transform:capitalize}
 @media(max-width:650px){.admin-summary{grid-template-columns:1fr}.admin-booking{grid-template-columns:1fr}.admin-toolbar{align-items:flex-start;flex-direction:column}}
+
+#nav-signout[hidden]{display:none!important}
