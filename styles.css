@@ -14,3 +14,22 @@
   font-weight: bold !important;
   text-decoration: none !important;
 }
+
+
+/* Client portal */
+.account-cta{background:#101e38;color:#fff;border:0;padding:13px 18px;border-radius:5px;font:700 13px "DM Sans",sans-serif;cursor:pointer}
+.auth-modal{display:none;position:fixed;inset:0;background:#071326d9;z-index:100000;align-items:center;justify-content:center;padding:18px}
+.auth-modal.open{display:flex}
+.auth-panel{position:relative;background:#fff;color:#101a2c;width:min(100%,460px);padding:35px;box-shadow:0 25px 70px #0005;max-height:90vh;overflow:auto}
+.auth-panel h2{font:800 32px Manrope;margin:0 0 8px}
+.auth-copy{font-size:13px;color:#6b778a;line-height:1.6}
+.auth-close{position:absolute;right:16px;top:12px;border:0;background:none;font-size:28px;cursor:pointer;color:#526078}
+.auth-tabs{display:flex;gap:8px;margin:22px 0}
+.auth-tab{flex:1;padding:11px;border:1px solid #dce2e9;background:#f7f8fa;font-weight:700;cursor:pointer}
+.auth-tab.active{background:#101e38;color:#fff;border-color:#101e38}
+#auth-form label{display:block;font-size:11px;font-weight:800;margin:14px 0}
+#auth-form input{display:block;width:100%;margin-top:8px;padding:13px;border:1px solid #dce2e9;background:#fbfcfd;font:13px "DM Sans"}
+#auth-submit{width:100%;margin-top:8px}
+.auth-message{font-size:12px;line-height:1.6;color:#245b3a;white-space:pre-wrap}
+.auth-logout{border:1px solid #dce2e9;background:#fff;padding:10px 16px;cursor:pointer}
+@media(max-width:650px){.account-cta{width:100%;text-align:left}.auth-panel{padding:27px 22px}}
