@@ -328,3 +328,38 @@ footer{background:#0b172b;color:#fff;padding:42px 9% 20px}.footer-top{display:fl
 .faq-item summary:after{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#fff3d5;top:13px}
 @media(max-width:800px){.impact-scoreboard{grid-template-columns:1fr}.impact-score-main{padding:28px 24px}.impact-score-side{padding:20px 24px}.showcase-slider .impact-card,.showcase-slider .why-card,.showcase-slider .insight-card{flex-basis:calc((100% - 16px)/2)}}
 @media(max-width:560px){.impact-score-main strong{font-size:53px;letter-spacing:-2px}.impact-score-side b{font-size:29px}.slider-heading{align-items:flex-start;flex-direction:column}.slide-controls{align-self:flex-end}.slide-controls span{display:inline}.showcase-slider .impact-card,.showcase-slider .why-card,.showcase-slider .insight-card{flex:0 0 86%;min-height:205px}.impact-growth{font-size:22px}.impact-card{gap:10px}}
+
+/* Clear client growth table and question-first FAQs */
+.growth-table-wrap{margin:32px 0 26px;background:#fff;border:1px solid #dfe6ef;border-radius:18px;overflow:hidden;box-shadow:0 18px 38px #12233c12}
+.growth-table-title{padding:23px 26px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;background:linear-gradient(110deg,#132744,#244c70);color:#fff}
+.growth-table-title .eyebrow{font-size:9px;letter-spacing:1.8px;color:#f5c34d;font-weight:800}
+.growth-table-title h3{margin:6px 0 0;font:800 19px Manrope;color:#fff}
+.growth-table-note{font-size:8px;letter-spacing:1.5px;font-weight:800;color:#f5c34d}
+.growth-table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}
+.growth-table th{padding:15px 20px;background:#f2f5f9;color:#718096;font-size:9px;letter-spacing:1.1px;font-weight:800}
+.growth-table td{padding:17px 20px;border-bottom:1px solid #edf1f5;color:#526176;font-variant-numeric:tabular-nums}
+.growth-table tbody tr:hover{background:#fffaf0}
+.growth-table td:first-child{display:flex;align-items:center;gap:12px;color:#172b49}
+.growth-client-index{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:#fff2d2;color:#9a6b0d;font-size:9px;font-weight:800}
+.growth-table td strong{font-weight:800;color:#172b49}
+.growth-table td:last-child b{color:#a87613;font-weight:800}
+.growth-table tfoot td{background:#f5b934;color:#172b49;font-size:10px;font-weight:900;letter-spacing:1px;border:0}
+.growth-table tfoot td:last-child{text-align:right}
+.growth-table tfoot strong{font:900 23px Manrope;color:#132744;white-space:nowrap}
+.faq-item summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 38px 17px 0}
+.faq-question{font-weight:800;color:#172b49}
+.faq-hint{font-size:9px;letter-spacing:.2px;font-weight:700;color:#a87817;white-space:nowrap;margin-left:auto}
+.faq-item[open] .faq-hint{color:#718096}
+@media(max-width:600px){
+ .growth-table-title{align-items:flex-start;flex-direction:column;padding:20px}
+ .growth-table-title h3{font-size:16px}
+ .growth-table{font-size:10px}
+ .growth-table th,.growth-table td{padding:13px 9px}
+ .growth-table th{font-size:8px;letter-spacing:.5px}
+ .growth-client-index{width:22px;height:22px;flex:0 0 22px}
+ .growth-table td:first-child{gap:6px}
+ .growth-table td strong{font-size:10px}
+ .growth-table tfoot strong{font-size:18px}
+ .faq-item summary{align-items:flex-start;flex-direction:column;gap:5px;padding-right:34px}
+ .faq-hint{margin-left:0;font-size:9px}
+}
