@@ -41,6 +41,12 @@
     <form id="review-form" class="portal-card"><h3>Leave a review</h3><label>Booking<select name="booking_id" id="review-booking"><option value="">General review (optional booking)</option></select></label><label>Rating<select name="rating" required><option value="">Choose rating</option><option value="5">5 – Excellent</option><option value="4">4 – Very good</option><option value="3">3 – Good</option><option value="2">2 – Fair</option><option value="1">1 – Needs improvement</option></select></label><label>Your feedback<textarea name="comment" rows="3" placeholder="Share your experience"></textarea></label><button class="button primary" type="submit">Submit review</button><p class="portal-feedback" id="review-feedback" role="status"></p></form>
   </div>
 </section>
+<section class="admin-dashboard section" id="admin-dashboard" hidden>
+  <div class="section-head"><div><p class="eyebrow">DIVERS MANAGEMENT</p><h2>Admin <em>dashboard.</em></h2></div><p>Review client requests and keep booking progress up to date.</p></div>
+  <div class="admin-summary" id="admin-summary"><p class="portal-empty">Loading overview…</p></div>
+  <div class="admin-toolbar"><h3>All client bookings</h3><button class="button primary" id="admin-refresh" type="button">Refresh bookings ↻</button></div>
+  <div class="admin-bookings" id="admin-bookings"><p class="portal-empty">Loading bookings…</p></div>
+</section>
 <section class="about section" id="about"><p class="eyebrow">ABOUT DIVERS</p><h2>We turn business goals<br>into <em>creative action.</em></h2><p>Divers brings digital strategy and media production together to help brands communicate clearly, connect with audiences and grow their visibility. We believe good work starts with listening, thoughtful planning and creative execution.</p></section>
 </main>
 <footer><div class="footer-top"><a class="brand" href="#home"><span class="brand-mark">D</span><span>DIVERS <small>DIGITAL SOLUTIONS</small></span></a><p>Your Business Visibility, Our Priority.</p><a href="#booking" class="button light">Let's talk ↗</a></div><div class="footer-bottom"><span>© <span id="year"></span> Divers Digital Solutions</span><span>Digital Solutions · Media Press</span><a href="#home">Back to top ↑</a></div></footer>
