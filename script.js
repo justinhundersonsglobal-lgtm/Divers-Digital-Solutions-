@@ -142,68 +142,92 @@ async function refreshAuthState(user) {
 }
 
 async function loadClientDashboard(supabase, user) {
-  const ids = async (table, column = "id") => {
-    const { data, error } = await supabase.from(table).select(column).eq("client_id", user.id);
-    if (error) throw error;
-    return (data || []).map(row => row[column]);
+  const loadSection = async (id, label, query, formatter, emptyText = "Nothing here yet.") => {
+    const target = document.querySelector("#" + id);
+    if (!target) return [];
+    target.innerHTML = '<p class="portal-empty">Loading…</p>';
+    try {
+      const { data, error } = await query;
+      if (error) throw error;
+      const rows = data || [];
+      showList(id, rows, formatter, emptyText);
+      return rows;
+    } catch (error) {
+      console.error(label + " loading error:", error);
+      target.innerHTML = '<p class="portal-empty">Could not load ' + escapeHtml(label) + ': ' + escapeHtml(error.message || "Unknown error") + '</p>';
+      return null;
+    }
   };
-  try {
-    const { data: bookings, error: bookingError } = await supabase.from("bookings").select("*").eq("client_id", user.id).order("created_at", { ascending: false });
-    if (bookingError) throw bookingError;
-    clientBookings = bookings || [];
-    showList("portal-bookings", clientBookings, item =>
-      '<div class="portal-item"><strong>' + escapeHtml(item.service_description || "Service booking") + '</strong><span>Status: ' + escapeHtml(item.status || "Received") + '</span><small>Submitted: ' + dateText(item.created_at) + '</small></div>');
-    const bookingIds = clientBookings.map(item => item.id);
-    const { data: quotations, error: quoteError } = bookingIds.length
-      ? await supabase.from("quotations").select("*").in("booking_id", bookingIds).order("created_at", { ascending: false })
-      : { data: [], error: null };
-    if (quoteError) throw quoteError;
-    showList("portal-quotations", quotations || [], item =>
-      '<div class="portal-item"><strong>' + escapeHtml(item.quote_number || "Quotation") + '</strong><span>Total: ' + money(item.total) + '</span><small>Status: ' + escapeHtml(item.status || "Pending") + ' · Valid until: ' + dateText(item.valid_until) + '</small></div>');
-    const { data: projects, error: projectError } = bookingIds.length
-      ? await supabase.from("projects").select("*").in("booking_id", bookingIds).order("created_at", { ascending: false })
-      : { data: [], error: null };
-    if (projectError) throw projectError;
-    clientProjects = projects || [];
-    showList("portal-projects", clientProjects, item =>
-      '<div class="portal-item"><strong>' + escapeHtml(item.project_name || "Project") + '</strong><span>' + escapeHtml(item.status || "In progress") + ' · ' + Number(item.progress || 0) + '%</span><div class="portal-progress"><span style="width:' + Math.max(0, Math.min(100, Number(item.progress || 0))) + '%"></span></div><small>Due: ' + dateText(item.due_date) + '</small></div>');
-    const { data: invoices, error: invoiceError } = bookingIds.length
-      ? await supabase.from("invoices").select("*").in("booking_id", bookingIds).order("created_at", { ascending: false })
-      : { data: [], error: null };
-    if (invoiceError) throw invoiceError;
-    const invoiceIds = (invoices || []).map(item => item.id);
-    const { data: payments, error: paymentError } = invoiceIds.length
-      ? await supabase.from("payments").select("*").in("invoice_id", invoiceIds)
-      : { data: [], error: null };
-    if (paymentError) throw paymentError;
-    showList("portal-invoices", invoices || [], item => {
-      const paid = (payments || []).filter(payment => payment.invoice_id === item.id).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
-      return '<div class="portal-item"><strong>' + escapeHtml(item.invoice_number || "Invoice") + '</strong><span>' + money(item.amount) + ' · Paid: ' + money(paid) + '</span><small>Status: ' + escapeHtml(item.status || "Pending") + ' · Due: ' + dateText(item.due_date) + '</small></div>';
-    });
-    const projectIds = clientProjects.map(item => item.id);
-    const { data: deliverables, error: deliverableError } = projectIds.length
-      ? await supabase.from("deliverables").select("*").in("project_id", projectIds).order("uploaded_at", { ascending: false })
-      : { data: [], error: null };
-    if (deliverableError) throw deliverableError;
-    showList("portal-deliverables", deliverables || [], item =>
-      '<div class="portal-item"><strong>' + escapeHtml(item.title || "Project file") + '</strong><small>' + escapeHtml(item.description || "") + '</small>' +
-      (item.file_url && /^https?:\/\//i.test(item.file_url) ? '<a href="' + escapeHtml(item.file_url) + '" target="_blank" rel="noopener">Open deliverable ↗</a>' : "") +
-      '<small>Uploaded: ' + dateText(item.uploaded_at) + '</small></div>');
-    const { data: notifications, error: notificationError } = await supabase.from("notifications").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20);
-    if (notificationError) throw notificationError;
-    showList("portal-notifications", notifications || [], item =>
-      '<div class="portal-item"><strong>' + escapeHtml(item.title) + '</strong><small>' + escapeHtml(item.message) + '</small><small>' + dateText(item.created_at) + (item.is_read ? " · Read" : " · New") + '</small></div>');
-    const projectSelect = document.querySelector("#revision-project");
-    if (projectSelect) projectSelect.innerHTML = '<option value="">Choose a project</option>' + clientProjects.map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.project_name || "Project") + '</option>').join("");
-    const bookingSelect = document.querySelector("#review-booking");
-    if (bookingSelect) bookingSelect.innerHTML = '<option value="">General review (optional booking)</option>' + clientBookings.map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.service_description || "Booking") + '</option>').join("");
-  } catch (error) {
-    console.error("Dashboard loading error:", error);
-    ["portal-bookings","portal-quotations","portal-projects","portal-invoices","portal-deliverables","portal-notifications"].forEach(id => {
-      const target = document.querySelector("#" + id);
-      if (target) target.textContent = "Unable to load this section: " + error.message;
-    });
+
+  clientBookings = await loadSection(
+    "portal-bookings",
+    "bookings",
+    supabase.from("bookings").select("*").eq("client_id", user.id).order("created_at", { ascending: false }),
+    item => '<div class="portal-item"><strong>' + escapeHtml(item.service_description || "Service booking") + '</strong><span>Status: ' + escapeHtml(item.status || "Received") + '</span><small>Submitted: ' + dateText(item.created_at) + '</small></div>'
+  ) || [];
+
+  const bookingIds = clientBookings.map(item => item.id);
+  const quotations = await loadSection(
+    "portal-quotations",
+    "quotations",
+    bookingIds.length ? supabase.from("quotations").select("*").in("booking_id", bookingIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
+    item => '<div class="portal-item"><strong>' + escapeHtml(item.quote_number || "Quotation") + '</strong><span>Total: ' + money(item.total) + '</span><small>Status: ' + escapeHtml(item.status || "Pending") + ' · Valid until: ' + dateText(item.valid_until) + '</small></div>'
+  );
+
+  clientProjects = await loadSection(
+    "portal-projects",
+    "projects",
+    bookingIds.length ? supabase.from("projects").select("*").in("booking_id", bookingIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
+    item => '<div class="portal-item"><strong>' + escapeHtml(item.project_name || "Project") + '</strong><span>' + escapeHtml(item.status || "In progress") + ' · ' + Number(item.progress || 0) + '%</span><div class="portal-progress"><span style="width:' + Math.max(0, Math.min(100, Number(item.progress || 0))) + '%"></span></div><small>Due: ' + dateText(item.due_date) + '</small></div>'
+  ) || [];
+
+  const invoices = await loadSection(
+    "portal-invoices",
+    "invoices",
+    bookingIds.length ? supabase.from("invoices").select("*").in("booking_id", bookingIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
+    item => '<div class="portal-item"><strong>' + escapeHtml(item.invoice_number || "Invoice") + '</strong><span>' + money(item.amount) + '</span><small>Status: ' + escapeHtml(item.status || "Pending") + ' · Due: ' + dateText(item.due_date) + '</small></div>'
+  ) || [];
+
+  const invoiceIds = invoices.map(item => item.id);
+  if (invoiceIds.length) {
+    const paymentsResult = await supabase.from("payments").select("*").in("invoice_id", invoiceIds);
+    if (paymentsResult.error) console.error("Payments loading error:", paymentsResult.error);
+    else {
+      const paymentByInvoice = new Map();
+      (paymentsResult.data || []).forEach(payment => paymentByInvoice.set(payment.invoice_id, (paymentByInvoice.get(payment.invoice_id) || 0) + Number(payment.amount || 0)));
+      const target = document.querySelector("#portal-invoices");
+      if (target) target.querySelectorAll(".portal-item").forEach((node, index) => {
+        const invoice = invoices[index];
+        if (invoice) {
+          const paid = paymentByInvoice.get(invoice.id) || 0;
+          const amount = node.querySelector("span");
+          if (amount) amount.textContent = money(invoice.amount) + " · Paid: " + money(paid);
+        }
+      });
+    }
   }
+
+  const projectIds = clientProjects.map(item => item.id);
+  await loadSection(
+    "portal-deliverables",
+    "deliverables",
+    projectIds.length ? supabase.from("deliverables").select("*").in("project_id", projectIds).order("uploaded_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
+    item => '<div class="portal-item"><strong>' + escapeHtml(item.title || "Project file") + '</strong><small>' + escapeHtml(item.description || "") + '</small>' +
+      (item.file_url && /^https?:\/\//i.test(item.file_url) ? '<a href="' + escapeHtml(item.file_url) + '" target="_blank" rel="noopener">Open deliverable ↗</a>' : "") +
+      '<small>Uploaded: ' + dateText(item.uploaded_at) + '</small></div>'
+  );
+
+  await loadSection(
+    "portal-notifications",
+    "notifications",
+    supabase.from("notifications").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20),
+    item => '<div class="portal-item"><strong>' + escapeHtml(item.title) + '</strong><small>' + escapeHtml(item.message) + '</small><small>' + dateText(item.created_at) + (item.is_read ? " · Read" : " · New") + '</small></div>'
+  );
+
+  const projectSelect = document.querySelector("#revision-project");
+  if (projectSelect) projectSelect.innerHTML = '<option value="">Choose a project</option>' + clientProjects.map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.project_name || "Project") + '</option>').join("");
+  const bookingSelect = document.querySelector("#review-booking");
+  if (bookingSelect) bookingSelect.innerHTML = '<option value="">General review (optional booking)</option>' + clientBookings.map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.service_description || "Booking") + '</option>').join("");
 }
 
 logoutButton?.addEventListener("click", async () => {
