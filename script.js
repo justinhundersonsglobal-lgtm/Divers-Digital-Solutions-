@@ -252,6 +252,35 @@ document.querySelector("#admin-bookings")?.addEventListener("change", async even
   }
 });
 
+document.querySelector("#admin-export")?.addEventListener("click", () => {
+  const visibleCards = [...document.querySelectorAll("#admin-bookings .admin-booking")]
+    .filter(card => !card.hidden);
+  if (!visibleCards.length) {
+    alert("There are no bookings in the current view to export.");
+    return;
+  }
+  const rows = [["Booking ID", "Client ID", "Service", "Status", "Submitted"]];
+  visibleCards.forEach(card => {
+    const main = card.querySelector(".admin-booking-main");
+    const textLines = [...(main?.querySelectorAll("small") || [])].map(node => node.textContent.trim());
+    rows.push([
+      card.dataset.bookingId || "",
+      (textLines[0] || "").replace(/^Client ID:\\s*/, ""),
+      main?.querySelector("strong")?.textContent.trim() || "",
+      card.dataset.status || "",
+      (textLines[1] || "").split(" · ").slice(-1)[0] || ""
+    ]);
+  });
+  const csv = rows.map(row => row.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(",")).join("\\r\\n");
+  const blob = new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "divers-bookings-" + new Date().toISOString().slice(0,10) + ".csv";
+  link.click();
+  URL.revokeObjectURL(url);
+});
+
 document.querySelector("#admin-refresh")?.addEventListener("click", async () => {
   const button = document.querySelector("#admin-refresh");
   button.disabled = true;
