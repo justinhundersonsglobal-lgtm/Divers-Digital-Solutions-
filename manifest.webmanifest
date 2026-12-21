@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Divers Digital Solutions",
+  "short_name": "Divers Digital",
+  "description": "Digital marketing, branding, advertising and media production.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101e38",
+  "theme_color": "#101e38",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
