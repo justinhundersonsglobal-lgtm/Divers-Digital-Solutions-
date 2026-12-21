@@ -128,3 +128,52 @@ footer{background:#0b172b;color:#fff;padding:42px 9% 20px}.footer-top{display:fl
 .install-app-button{background:#f5b52e!important;color:#101e38!important;border:0;cursor:pointer}
 .install-app-button[hidden]{display:none!important}
 @media(max-width:850px){.install-app-button{width:100%;text-align:center}}
+
+/* Portfolio gallery */
+.portfolio-section{background:#f7f8fa}
+.portfolio-toolbar{display:flex;flex-wrap:wrap;gap:9px;margin:28px 0 22px}
+.portfolio-filter{border:1px solid #dce2e9;background:#fff;color:#445168;padding:10px 15px;border-radius:30px;font:700 11px "DM Sans",sans-serif;cursor:pointer;transition:.2s}
+.portfolio-filter:hover,.portfolio-filter.active{background:#101e38;color:#fff;border-color:#101e38}
+.portfolio-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.portfolio-card{background:#fff;border:1px solid #e5eaf0;min-width:0;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.portfolio-card:hover{transform:translateY(-4px);box-shadow:0 16px 35px #152b4d12}
+.portfolio-card[hidden]{display:none}
+.portfolio-art{height:230px;padding:19px 21px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;color:#fff}
+.art-kicker,.art-caption{font-size:8px;font-weight:800;letter-spacing:2px;position:relative;z-index:1}
+.art-caption{font-size:7px;letter-spacing:1.4px;opacity:.82}
+.art-social{background:linear-gradient(135deg,#101e38,#2f5d86)}
+.social-stack{display:flex;flex-direction:column;align-items:flex-start;line-height:.88;transform:rotate(-4deg);margin-left:12px}
+.social-stack i{font:800 19px Manrope;color:#eeb63d;font-style:normal;letter-spacing:3px}
+.social-stack b{font:800 39px/0.95 Manrope;color:white;letter-spacing:-2px}
+.art-brand{background:linear-gradient(135deg,#f3b638,#c47f16);color:#14213a}
+.brand-symbol{font:800 75px/1 Manrope;color:#fff;text-shadow:4px 4px 0 #14213a;margin:auto;position:relative}
+.brand-symbol span{font-size:28px;color:#14213a;vertical-align:top}
+.art-brand strong{font:800 25px/1.05 Manrope;letter-spacing:-1px}
+.art-web{background:linear-gradient(135deg,#14223b,#566b87)}
+.browser-mock{width:78%;height:145px;background:#fff;border-radius:7px;margin:auto;box-shadow:0 12px 30px #08142655;overflow:hidden;color:#14213a}
+.browser-dots{height:18px;background:#e9edf2;color:#e3aa32;font-size:8px;padding:4px 9px;letter-spacing:2px}
+.browser-content{padding:12px 15px}
+.browser-content small{font-size:6px;letter-spacing:1px;color:#7b8798}
+.browser-content b{display:block;font:800 21px/1 Manrope;margin:8px 0}
+.browser-content i{display:inline-block;width:40%;height:4px;background:#e9edf2;margin-right:5px}
+.art-visual{background:linear-gradient(135deg,#24364d,#71859b)}
+.lens-art{width:145px;height:145px;border:2px solid #f1ba42;border-radius:50%;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 0 12px #ffffff12,0 0 0 24px #ffffff09}
+.lens-art span{font-size:9px;letter-spacing:3px;color:#f4c45e}
+.lens-art b{font:800 22px/1 Manrope;text-align:center}
+.art-production{background:linear-gradient(135deg,#151c2c,#663d49)}
+.play-art{width:62px;height:62px;border:1px solid #efb63d;border-radius:50%;display:grid;place-items:center;color:#efb63d;font-size:21px;margin:auto}
+.art-production strong{font:800 28px/1 Manrope}
+.art-strategy{background:linear-gradient(135deg,#b17a19,#edbd52);color:#14213a}
+.strategy-lines{display:flex;flex-direction:column;gap:1px;margin:auto 0}
+.strategy-lines b{font:800 34px/1 Manrope;letter-spacing:-1px}
+.portfolio-card-copy{padding:19px 20px 22px}
+.portfolio-category{font-size:8px;letter-spacing:1.6px;font-weight:800;color:#bd861f}
+.portfolio-card-copy h3{font:800 17px Manrope;color:#14213a;margin:8px 0}
+.portfolio-card-copy p{font-size:11px;line-height:1.7;color:#6b778a;margin:0}
+.portfolio-note{font-size:10px;line-height:1.7;color:#7a8595;margin:20px 0 0}
+.portfolio-note strong{color:#344258}
+.portfolio-cta{margin-top:35px;padding:25px 28px;background:#101e38;display:flex;align-items:center;justify-content:space-between;gap:20px;color:#fff}
+.portfolio-cta .eyebrow{color:#efb63d;font-size:9px;letter-spacing:2px;font-weight:800;margin:0 0 8px}
+.portfolio-cta h3{font:800 21px Manrope;margin:0}
+@media(max-width:850px){.portfolio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.portfolio-grid{grid-template-columns:1fr}.portfolio-art{height:215px}.portfolio-cta{align-items:flex-start;flex-direction:column}.portfolio-cta h3{font-size:19px}}
