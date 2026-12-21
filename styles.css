@@ -201,3 +201,6 @@ footer{background:#0b172b;color:#fff;padding:42px 9% 20px}.footer-top{display:fl
 .managed-client-list{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .managed-client-list span{display:inline-flex;align-items:center;padding:11px 16px;border:1px solid #e3e8ef;border-radius:999px;background:#fff;color:#172b49;font-size:12px;font-weight:700;box-shadow:0 5px 14px #101e3808}
 @media(max-width:520px){.managed-clients{padding:22px 15px}.managed-clients-heading h3{font-size:19px}.managed-client-list{gap:8px}.managed-client-list span{font-size:11px;padding:9px 12px}}
+\n
+.founder-note .founder-alias{display:block;font:600 13px "DM Sans",sans-serif;color:#d6a12e;letter-spacing:.2px;margin-top:7px}
+.founder-note .founder-lead{font:700 13px "Manrope",sans-serif;color:#d6a12e;letter-spacing:.3px;margin:12px 0}
