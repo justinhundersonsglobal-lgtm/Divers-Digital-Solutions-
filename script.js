@@ -214,7 +214,7 @@ async function loadAdminDashboard(supabase) {
     '<div class="admin-stat"><strong>' + rows.filter(x => x.status === "received").length + '</strong><span>New requests</span></div>';
   if (!list) return;
   list.innerHTML = rows.length ? rows.map(item =>
-    '<article class="admin-booking" data-booking-id="' + escapeHtml(item.id) + '" data-status="' + escapeHtml(item.status || "") + '" data-search="' + escapeHtml([item.service_description, clientNames.get(item.client_id), item.client_id, item.id].join(" ")) + '">' +
+    '<article class="admin-booking" data-booking-id="' + escapeHtml(item.id) + '" data-client-name="' + escapeHtml(clientNames.get(item.client_id) || "Name unavailable") + '" data-status="' + escapeHtml(item.status || "") + '" data-search="' + escapeHtml([item.service_description, clientNames.get(item.client_id), item.client_id, item.id].join(" ")) + '">' +
       '<div class="admin-booking-main"><strong>' + escapeHtml(item.service_description || "Service booking") + '</strong>' +
       '<small>Client: ' + escapeHtml(clientNames.get(item.client_id) || "Name unavailable") + '</small>' +
       '<small>Client ID: ' + escapeHtml(item.client_id || "Unavailable") + '</small>' +
@@ -223,6 +223,7 @@ async function loadAdminDashboard(supabase) {
       ADMIN_STATUSES.map(status => '<option value="' + status + '"' + (item.status === status ? ' selected' : '') + '>' + status.replaceAll("_"," ") + '</option>').join("") +
       '</select></label><small class="admin-feedback" role="status"></small></article>'
   ).join("") : '<p class="portal-empty">No bookings have been submitted yet.</p>';
+  filterAdminBookings();
 }
 
 function filterAdminBookings() {
@@ -267,20 +268,23 @@ document.querySelector("#admin-export")?.addEventListener("click", () => {
     alert("There are no bookings in the current view to export.");
     return;
   }
-  const rows = [["Booking ID", "Client ID", "Service", "Status", "Submitted"]];
+  const rows = [["Booking ID", "Client Name", "Client ID", "Service", "Status", "Submitted"]];
   visibleCards.forEach(card => {
     const main = card.querySelector(".admin-booking-main");
     const textLines = [...(main?.querySelectorAll("small") || [])].map(node => node.textContent.trim());
+    const clientIdLine = textLines.find(line => line.startsWith("Client ID:")) || "";
+    const bookingLine = textLines.find(line => line.startsWith("Booking:")) || "";
     rows.push([
       card.dataset.bookingId || "",
-      (textLines[0] || "").replace(/^Client ID:\\s*/, ""),
+      card.dataset.clientName || "",
+      clientIdLine.replace(/^Client ID:\s*/, ""),
       main?.querySelector("strong")?.textContent.trim() || "",
       card.dataset.status || "",
-      (textLines[1] || "").split(" · ").slice(-1)[0] || ""
+      bookingLine.split(" · ").slice(-1)[0] || ""
     ]);
   });
-  const csv = rows.map(row => row.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(",")).join("\\r\\n");
-  const blob = new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const csv = rows.map(row => row.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -384,11 +388,6 @@ async function loadClientDashboard(supabase, user) {
   const bookingSelect = document.querySelector("#review-booking");
   if (bookingSelect) bookingSelect.innerHTML = '<option value="">General review (optional booking)</option>' + clientBookings.map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.service_description || "Booking") + '</option>').join("");
 }
-
-getSupabase().then(async supabase => {
-  const { data } = await supabase.auth.getSession();
-  if (data.session?.user) await refreshAuthState(data.session.user);
-}).catch(error => console.error("Client login service could not load:", error));
 
 const bookingForm = document.querySelector("#booking-form");
 bookingForm?.addEventListener("submit", async event => {
