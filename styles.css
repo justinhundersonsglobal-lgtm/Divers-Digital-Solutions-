@@ -76,3 +76,5 @@
 @media(max-width:650px){.admin-summary{grid-template-columns:1fr}.admin-booking{grid-template-columns:1fr}.admin-toolbar{align-items:flex-start;flex-direction:column}}
 
 #nav-signout[hidden]{display:none!important}
+
+.admin-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.admin-tools input,.admin-tools select{padding:12px;border:1px solid #dce2e9;background:#fff;font:12px "DM Sans",sans-serif;color:#18253a;min-width:150px}.admin-booking[hidden]{display:none!important}@media(max-width:650px){.admin-tools{width:100%;display:grid;grid-template-columns:1fr}.admin-tools input,.admin-tools select,.admin-tools button{width:100%}}
