@@ -276,7 +276,7 @@ bookingForm?.addEventListener("submit", async event => {
       division_id: division?.id || null,
       service_id: service?.id || null,
       service_description: data.service + " — " + data.details,
-      status: "pending"
+      status: "received"
     });
     if (error) throw error;
     result.textContent = "Your booking has been submitted successfully. You can track it in your client dashboard.";
