@@ -191,3 +191,13 @@ footer{background:#0b172b;color:#fff;padding:42px 9% 20px}.footer-top{display:fl
 .testimonial-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:22px;color:#788598;font-size:11px}
 @media(max-width:750px){.testimonial-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.testimonial-grid{grid-template-columns:1fr}.testimonial-foot{align-items:flex-start;flex-direction:column}}
+
+/* Selected social media management experience */
+.managed-clients{margin:38px 0 10px;padding:28px;border:1px solid #e5eaf1;border-radius:18px;background:linear-gradient(135deg,#fff,#f7f9fc)}
+.managed-clients-heading{text-align:center;max-width:650px;margin:0 auto 20px}
+.managed-clients-heading .eyebrow{color:#b47b0d;font-size:10px;font-weight:800;letter-spacing:2px}
+.managed-clients-heading h3{font:800 22px "Manrope",sans-serif;color:#101e38;margin:8px 0}
+.managed-clients-heading>p:last-child{color:#718096;font-size:12px;line-height:1.7}
+.managed-client-list{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.managed-client-list span{display:inline-flex;align-items:center;padding:11px 16px;border:1px solid #e3e8ef;border-radius:999px;background:#fff;color:#172b49;font-size:12px;font-weight:700;box-shadow:0 5px 14px #101e3808}
+@media(max-width:520px){.managed-clients{padding:22px 15px}.managed-clients-heading h3{font-size:19px}.managed-client-list{gap:8px}.managed-client-list span{font-size:11px;padding:9px 12px}}
