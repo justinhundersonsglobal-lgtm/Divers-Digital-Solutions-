@@ -2,6 +2,7 @@ const SUPABASE_URL = "https://zvemxzmyskrnwwaxflbe.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_T4g6mbnopJHYWbjRQ75e8g_DWNw66JH";
 let supabasePromise;
 let currentUser = null;
+let currentRole = null;
 let clientBookings = [];
 let clientProjects = [];
 
@@ -37,6 +38,7 @@ const authNameWrap = document.querySelector("#auth-name-wrap");
 const authPhoneWrap = document.querySelector("#auth-phone-wrap");
 const authSubmit = document.querySelector("#auth-submit");
 const logoutButton = document.querySelector("#auth-logout");
+const navSignout = document.querySelector("#nav-signout");
 const dashboard = document.querySelector("#client-dashboard");
 let authMode = "login";
 
@@ -50,9 +52,36 @@ function hideAuth() {
   modal?.setAttribute("aria-hidden", "true");
 }
 openAuth?.addEventListener("click", () => {
-  if (currentUser) dashboard?.scrollIntoView({ behavior: "smooth" });
-  else showAuth();
+  if (!currentUser) return showAuth();
+  const target = currentRole === "admin"
+    ? document.querySelector("#admin-dashboard")
+    : dashboard;
+  target?.scrollIntoView({ behavior: "smooth" });
 });
+async function signOutUser() {
+  try {
+    const supabase = await getSupabase();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+    currentUser = null;
+    currentRole = null;
+    if (dashboard) dashboard.hidden = true;
+    const adminDashboard = document.querySelector("#admin-dashboard");
+    if (adminDashboard) adminDashboard.hidden = true;
+    openAuth.textContent = "Client login";
+    if (navSignout) navSignout.hidden = true;
+    if (logoutButton) logoutButton.hidden = true;
+    showAuth();
+    authMode = "login";
+    document.querySelector('.auth-tab[data-mode="login"]')?.click();
+    authMessage.textContent = "You have signed out.";
+  } catch (error) {
+    if (authMessage) authMessage.textContent = "Could not sign out: " + error.message;
+    showAuth();
+  }
+}
+navSignout?.addEventListener("click", signOutUser);
+logoutButton?.addEventListener("click", signOutUser);
 closeAuth?.addEventListener("click", hideAuth);
 modal?.addEventListener("click", event => { if (event.target === modal) hideAuth(); });
 document.addEventListener("keydown", event => { if (event.key === "Escape") hideAuth(); });
@@ -138,11 +167,13 @@ async function refreshAuthState(user) {
   const displayName = profile?.full_name || user.user_metadata?.full_name || user.email;
   const welcome = document.querySelector("#portal-welcome");
   if (welcome) welcome.textContent = "Welcome, " + displayName + ". Your account is connected.";
-  const isAdmin = profile?.role === "admin";
+  currentRole = profile?.role || "client";
+  const isAdmin = currentRole === "admin";
   if (dashboard) dashboard.hidden = isAdmin;
   const adminDashboard = document.querySelector("#admin-dashboard");
   if (adminDashboard) adminDashboard.hidden = !isAdmin;
   openAuth.textContent = isAdmin ? "Admin dashboard" : "My account";
+  if (navSignout) navSignout.hidden = false;
   if (isAdmin) await loadAdminDashboard(supabase);
   else await loadClientDashboard(supabase, user);
 }
@@ -392,3 +423,27 @@ document.querySelector("#review-form")?.addEventListener("submit", async event =
     form.reset();
   } catch (error) { feedback.textContent = "Could not submit: " + error.message; }
 });
+
+
+// Restore an existing login on page refresh and keep the navigation in sync.
+(async function restoreSession() {
+  try {
+    const supabase = await getSupabase();
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) await refreshAuthState(session.user);
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        currentUser = null;
+        currentRole = null;
+        if (dashboard) dashboard.hidden = true;
+        const adminDashboard = document.querySelector("#admin-dashboard");
+        if (adminDashboard) adminDashboard.hidden = true;
+        if (openAuth) openAuth.textContent = "Client login";
+        if (navSignout) navSignout.hidden = true;
+        if (logoutButton) logoutButton.hidden = true;
+      }
+    });
+  } catch (error) {
+    console.error("Session restore error:", error);
+  }
+})();
