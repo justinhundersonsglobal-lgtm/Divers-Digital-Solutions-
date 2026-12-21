@@ -138,8 +138,73 @@ async function refreshAuthState(user) {
   const displayName = profile?.full_name || user.user_metadata?.full_name || user.email;
   const welcome = document.querySelector("#portal-welcome");
   if (welcome) welcome.textContent = "Welcome, " + displayName + ". Your account is connected.";
-  await loadClientDashboard(supabase, user);
+  const isAdmin = profile?.role === "admin";
+  if (dashboard) dashboard.hidden = isAdmin;
+  const adminDashboard = document.querySelector("#admin-dashboard");
+  if (adminDashboard) adminDashboard.hidden = !isAdmin;
+  openAuth.textContent = isAdmin ? "Admin dashboard" : "My account";
+  if (isAdmin) await loadAdminDashboard(supabase);
+  else await loadClientDashboard(supabase, user);
 }
+
+const ADMIN_STATUSES = ["received","under_review","quotation_sent","awaiting_deposit","confirmed","in_progress","awaiting_review","revision","completed","closed","declined"];
+
+async function loadAdminDashboard(supabase) {
+  const list = document.querySelector("#admin-bookings");
+  const summary = document.querySelector("#admin-summary");
+  if (list) list.innerHTML = '<p class="portal-empty">Loading bookings…</p>';
+  const { data: bookings, error } = await supabase
+    .from("bookings").select("*").order("created_at", { ascending: false });
+  if (error) {
+    if (list) list.textContent = "Could not load bookings: " + error.message;
+    return;
+  }
+  const rows = bookings || [];
+  if (summary) summary.innerHTML =
+    '<div class="admin-stat"><strong>' + rows.length + '</strong><span>Total bookings</span></div>' +
+    '<div class="admin-stat"><strong>' + rows.filter(x => !["completed","closed","declined"].includes(x.status)).length + '</strong><span>Active requests</span></div>' +
+    '<div class="admin-stat"><strong>' + rows.filter(x => x.status === "received").length + '</strong><span>New requests</span></div>';
+  if (!list) return;
+  list.innerHTML = rows.length ? rows.map(item =>
+    '<article class="admin-booking" data-booking-id="' + escapeHtml(item.id) + '">' +
+      '<div class="admin-booking-main"><strong>' + escapeHtml(item.service_description || "Service booking") + '</strong>' +
+      '<small>Client ID: ' + escapeHtml(item.client_id || "Unavailable") + '</small>' +
+      '<small>Booking: ' + escapeHtml(String(item.id).slice(0,8)) + ' · ' + dateText(item.created_at) + '</small></div>' +
+      '<label>Update status<select class="admin-status" aria-label="Booking status">' +
+      ADMIN_STATUSES.map(status => '<option value="' + status + '"' + (item.status === status ? ' selected' : '') + '>' + status.replaceAll("_"," ") + '</option>').join("") +
+      '</select></label><small class="admin-feedback" role="status"></small></article>'
+  ).join("") : '<p class="portal-empty">No bookings have been submitted yet.</p>';
+}
+
+document.querySelector("#admin-bookings")?.addEventListener("change", async event => {
+  if (!event.target.matches(".admin-status")) return;
+  const card = event.target.closest("[data-booking-id]");
+  const feedback = card?.querySelector(".admin-feedback");
+  if (!card || !feedback) return;
+  const nextStatus = event.target.value;
+  event.target.disabled = true;
+  feedback.textContent = "Saving…";
+  try {
+    const supabase = await getSupabase();
+    const { error } = await supabase.from("bookings")
+      .update({ status: nextStatus }).eq("id", card.dataset.bookingId);
+    if (error) throw error;
+    feedback.textContent = "Status updated.";
+    const summary = document.querySelector("#admin-summary");
+    await loadAdminDashboard(supabase);
+  } catch (error) {
+    feedback.textContent = "Could not update: " + error.message;
+  } finally {
+    event.target.disabled = false;
+  }
+});
+
+document.querySelector("#admin-refresh")?.addEventListener("click", async () => {
+  const button = document.querySelector("#admin-refresh");
+  button.disabled = true;
+  try { await loadAdminDashboard(await getSupabase()); }
+  finally { button.disabled = false; }
+});
 
 async function loadClientDashboard(supabase, user) {
   const loadSection = async (id, label, query, formatter, emptyText = "Nothing here yet.") => {
@@ -238,6 +303,8 @@ logoutButton?.addEventListener("click", async () => {
   openAuth.textContent = "Client login";
   logoutButton.hidden = true;
   if (dashboard) dashboard.hidden = true;
+  const adminDashboard = document.querySelector("#admin-dashboard");
+  if (adminDashboard) adminDashboard.hidden = true;
   authMessage.textContent = "You have signed out.";
 });
 
