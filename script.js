@@ -644,3 +644,29 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
     });
   });
 }
+
+
+// Accessible horizontal sliders for the impact, Why Divers and Insights sections.
+document.querySelectorAll("[data-slider]").forEach(slider => {
+  const track = slider.querySelector("[data-slider-track]");
+  const section = slider.closest("section");
+  const previous = section?.querySelector("[data-slide-prev]");
+  const next = section?.querySelector("[data-slide-next]");
+  if (!track || !previous || !next) return;
+  const updateButtons = () => {
+    const max = Math.max(0, track.scrollWidth - track.clientWidth);
+    previous.disabled = track.scrollLeft <= 2;
+    next.disabled = track.scrollLeft >= max - 2;
+  };
+  const move = direction => {
+    const card = track.firstElementChild;
+    const gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 16;
+    const distance = card ? card.getBoundingClientRect().width + gap : track.clientWidth * .85;
+    track.scrollBy({ left: direction * distance, behavior: "smooth" });
+  };
+  previous.addEventListener("click", () => move(-1));
+  next.addEventListener("click", () => move(1));
+  track.addEventListener("scroll", updateButtons, { passive: true });
+  window.addEventListener("resize", updateButtons);
+  updateButtons();
+});
