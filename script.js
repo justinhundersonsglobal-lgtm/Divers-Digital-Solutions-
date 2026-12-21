@@ -167,8 +167,9 @@ async function refreshAuthState(user) {
   const displayName = profile?.full_name || user.user_metadata?.full_name || user.email;
   const welcome = document.querySelector("#portal-welcome");
   if (welcome) welcome.textContent = "Welcome, " + displayName + ". Your account is connected.";
-  currentRole = profile?.role || "client";
-  const isAdmin = currentRole === "admin";
+  // The email fallback keeps the admin panel visible if profile-row reading is temporarily blocked by RLS. Booking data remains protected by Supabase admin policies.
+  const isAdmin = profile?.role === "admin" || user.email?.toLowerCase() === "justinhundersonsglobal@gmail.com";
+  currentRole = isAdmin ? "admin" : (profile?.role || "client");
   if (dashboard) dashboard.hidden = isAdmin;
   const adminDashboard = document.querySelector("#admin-dashboard");
   if (adminDashboard) adminDashboard.hidden = !isAdmin;
@@ -325,19 +326,6 @@ async function loadClientDashboard(supabase, user) {
   const bookingSelect = document.querySelector("#review-booking");
   if (bookingSelect) bookingSelect.innerHTML = '<option value="">General review (optional booking)</option>' + clientBookings.map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.service_description || "Booking") + '</option>').join("");
 }
-
-logoutButton?.addEventListener("click", async () => {
-  const supabase = await getSupabase();
-  const { error } = await supabase.auth.signOut();
-  if (error) { authMessage.textContent = error.message; return; }
-  currentUser = null;
-  openAuth.textContent = "Client login";
-  logoutButton.hidden = true;
-  if (dashboard) dashboard.hidden = true;
-  const adminDashboard = document.querySelector("#admin-dashboard");
-  if (adminDashboard) adminDashboard.hidden = true;
-  authMessage.textContent = "You have signed out.";
-});
 
 getSupabase().then(async supabase => {
   const { data } = await supabase.auth.getSession();
