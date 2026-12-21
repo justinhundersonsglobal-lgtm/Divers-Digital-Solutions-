@@ -56,3 +56,21 @@
 .portal-card .button{width:100%}
 .portal-feedback{font-size:12px;color:#245b3a;line-height:1.5}
 @media(max-width:650px){.portal-grid,.portal-actions{grid-template-columns:1fr}.portal-card{padding:20px}}
+
+
+/* Admin dashboard */
+.admin-dashboard[hidden]{display:none!important}
+.admin-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:-15px 0 35px}
+.admin-stat{background:#101e38;color:#fff;padding:22px;display:grid;gap:5px}
+.admin-stat strong{font:800 30px Manrope;color:#f5b52e}
+.admin-stat span{font-size:11px;color:#d1d9e5}
+.admin-toolbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:15px}
+.admin-toolbar h3{font:800 20px Manrope;margin:0}
+.admin-bookings{display:grid;gap:12px}
+.admin-booking{background:#fff;border:1px solid #e3e8ef;padding:18px;display:grid;grid-template-columns:1fr minmax(170px,220px);gap:16px;align-items:center}
+.admin-booking-main{display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
+.admin-booking-main strong{font-size:14px}
+.admin-booking-main small,.admin-feedback{font-size:11px;color:#718096}
+.admin-booking label{font-size:10px;font-weight:800}
+.admin-booking select{display:block;width:100%;margin-top:7px;padding:11px;border:1px solid #dce2e9;background:#fbfcfd;font:12px "DM Sans",sans-serif;text-transform:capitalize}
+@media(max-width:650px){.admin-summary{grid-template-columns:1fr}.admin-booking{grid-template-columns:1fr}.admin-toolbar{align-items:flex-start;flex-direction:column}}
