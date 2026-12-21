@@ -492,3 +492,79 @@ document.querySelector("#review-form")?.addEventListener("submit", async event =
     console.error("Session restore error:", error);
   }
 })();
+
+
+// Lightweight service cart. It stores selections in this browser only; no payment is collected here.
+const CART_STORAGE_KEY = "divers_service_cart_v1";
+let serviceCart = [];
+try { serviceCart = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]"); } catch { serviceCart = []; }
+function cartMoney(value) {
+  return new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(value || 0);
+}
+function saveCart() {
+  localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(serviceCart));
+  renderCart();
+}
+function renderCart() {
+  const list = document.querySelector("#cart-items");
+  const totalNode = document.querySelector("#cart-total");
+  const countNode = document.querySelector("#cart-count");
+  const checkout = document.querySelector("#cart-checkout");
+  const clear = document.querySelector("#cart-clear");
+  if (!list) return;
+  const count = serviceCart.reduce((sum, item) => sum + item.quantity, 0);
+  const total = serviceCart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  if (countNode) countNode.textContent = String(count);
+  if (totalNode) totalNode.textContent = cartMoney(total);
+  if (checkout) checkout.disabled = !serviceCart.length;
+  if (clear) clear.disabled = !serviceCart.length;
+  list.innerHTML = serviceCart.length ? serviceCart.map((item, index) =>
+    '<article class="cart-item"><div><strong>' + escapeHtml(item.name) + '</strong><small>' + (item.isStarting ? 'Starting price · ' : '') + cartMoney(item.price) + (item.monthly ? ' / month' : '') + '</small></div><div class="cart-item-controls"><button type="button" data-cart-minus="' + index + '" aria-label="Decrease quantity">−</button><span>' + item.quantity + '</span><button type="button" data-cart-plus="' + index + '" aria-label="Increase quantity">+</button><button type="button" data-cart-remove="' + index + '" aria-label="Remove item">Remove</button></div></article>'
+  ).join("") : '<p class="portal-empty">Your cart is empty. Choose a service from the booking form to get started.</p>';
+}
+document.querySelector("#add-to-cart")?.addEventListener("click", () => {
+  const select = bookingForm?.querySelector('[name="service"]');
+  const feedback = document.querySelector("#cart-feedback");
+  const name = select?.value || "";
+  if (!name) { if (feedback) feedback.textContent = "Please choose a service first."; return; }
+  const match = name.match(/KSh\s*([\d,]+)/i);
+  if (!match) { if (feedback) feedback.textContent = "This service needs a custom quotation. Please submit it through the booking form."; return; }
+  const price = Number(match[1].replace(/,/g, ""));
+  const monthly = /month/i.test(name);
+  const isStarting = /from/i.test(name);
+  const existing = serviceCart.find(item => item.name === name);
+  if (existing) existing.quantity += 1;
+  else serviceCart.push({ name, price, quantity: 1, monthly, isStarting });
+  saveCart();
+  if (feedback) feedback.textContent = "Added to your cart.";
+});
+document.querySelector("#cart-items")?.addEventListener("click", event => {
+  const plus = event.target.closest("[data-cart-plus]");
+  const minus = event.target.closest("[data-cart-minus]");
+  const remove = event.target.closest("[data-cart-remove]");
+  if (plus) serviceCart[Number(plus.dataset.cartPlus)].quantity += 1;
+  if (minus) {
+    const item = serviceCart[Number(minus.dataset.cartMinus)];
+    item.quantity -= 1;
+    if (item.quantity <= 0) serviceCart.splice(Number(minus.dataset.cartMinus), 1);
+  }
+  if (remove) serviceCart.splice(Number(remove.dataset.cartRemove), 1);
+  if (plus || minus || remove) saveCart();
+});
+document.querySelector("#cart-clear")?.addEventListener("click", () => { serviceCart = []; saveCart(); });
+document.querySelector("#cart-checkout")?.addEventListener("click", () => {
+  if (!serviceCart.length) return;
+  const select = bookingForm?.querySelector('[name="service"]');
+  const details = bookingForm?.querySelector('[name="details"]');
+  if (select) {
+    const first = [...select.options].find(option => option.value === serviceCart[0].name || option.textContent.trim() === serviceCart[0].name);
+    if (first) select.value = first.value || first.textContent.trim();
+  }
+  if (details) {
+    const orderLines = serviceCart.map(item => item.quantity + ' × ' + item.name + ' (' + cartMoney(item.price * item.quantity) + (item.monthly ? ' per month' : '') + ')').join('\n');
+    details.value = 'Cart selection:\n' + orderLines + '\nEstimated cart total: ' + cartMoney(serviceCart.reduce((sum, item) => sum + item.price * item.quantity, 0)) + '\n\nPlease confirm scope, final quotation and next steps.';
+  }
+  document.querySelector("#booking")?.scrollIntoView({ behavior: "smooth" });
+  document.querySelector("#form-result").textContent = "Your cart has been added to the booking form. Submit the booking request to receive confirmation and a final quote.";
+});
+renderCart();
