@@ -1,8 +1,13 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
 const SUPABASE_URL = "https://zvemxzmyskrnwwaxflbe.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_T4g6mbnopJHYWbjRQ75e8g_DWNw66JH";
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let supabasePromise;
+function getSupabase() {
+  if (!supabasePromise) {
+    supabasePromise = import("https://esm.sh/@supabase/supabase-js@2")
+      .then(({ createClient }) => createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY));
+  }
+  return supabasePromise;
+}
 
 const toggle = document.querySelector(".menu-toggle");
 const nav = document.querySelector("#nav");
@@ -64,6 +69,7 @@ authForm?.addEventListener("submit", async event => {
   authSubmit.textContent = authMode === "signup" ? "Creating account…" : "Signing in…";
   authMessage.textContent = "";
   try {
+    const supabase = await getSupabase();
     if (authMode === "signup") {
       const { data: result, error } = await supabase.auth.signUp({
         email: data.email.trim(),
@@ -93,6 +99,7 @@ authForm?.addEventListener("submit", async event => {
 
 async function refreshAuthState(user) {
   if (!user) return;
+  const supabase = await getSupabase();
   openAuth.textContent = "My account";
   logoutButton.hidden = false;
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
@@ -101,14 +108,17 @@ async function refreshAuthState(user) {
   }
 }
 logoutButton?.addEventListener("click", async () => {
+  const supabase = await getSupabase();
   const { error } = await supabase.auth.signOut();
   if (error) { authMessage.textContent = error.message; return; }
   openAuth.textContent = "Client login";
   logoutButton.hidden = true;
   authMessage.textContent = "You have signed out.";
 });
-supabase.auth.getSession().then(({ data }) => {
+getSupabase().then(supabase => supabase.auth.getSession()).then(({ data }) => {
   if (data.session?.user) refreshAuthState(data.session.user);
+}).catch(error => {
+  console.error("Client login service could not load:", error);
 });
 
 const bookingForm = document.querySelector("#booking-form");
