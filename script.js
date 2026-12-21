@@ -487,6 +487,37 @@ document.querySelector("#review-form")?.addEventListener("submit", async event =
 });
 
 
+// Show only reviews that have been approved for public display.
+async function loadPublicReviews() {
+  const target = document.querySelector("#testimonial-list");
+  if (!target) return;
+  try {
+    const supabase = await getSupabase();
+    const { data, error } = await supabase
+      .from("reviews")
+      .select("rating,comment,created_at")
+      .eq("is_approved", true)
+      .not("comment", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(6);
+    if (error) throw error;
+    const reviews = (data || []).filter(item => String(item.comment || "").trim());
+    if (!reviews.length) {
+      target.innerHTML = '<p class="testimonial-empty">We are preparing this space for approved client feedback. Be among the first to share your experience after working with Divers.</p>';
+      return;
+    }
+    target.innerHTML = reviews.map(item => {
+      const rating = Math.max(1, Math.min(5, Number(item.rating) || 0));
+      const stars = "★".repeat(rating) + "☆".repeat(5 - rating);
+      return '<article class="testimonial-card"><div class="testimonial-stars" aria-label="' + rating + ' out of 5 stars">' + stars + '</div><p class="testimonial-quote">“' + escapeHtml(item.comment) + '”</p><div class="testimonial-author"><strong>Verified client</strong><small>' + dateText(item.created_at) + '</small></div></article>';
+    }).join("");
+  } catch (error) {
+    console.warn("Public reviews are unavailable:", error);
+    target.innerHTML = '<p class="testimonial-empty">Client feedback will be displayed here when available.</p>';
+  }
+}
+loadPublicReviews();
+
 // Restore an existing login on page refresh and keep the navigation in sync.
 (async function restoreSession() {
   try {
