@@ -198,7 +198,7 @@ async function loadAdminDashboard(supabase) {
     '<div class="admin-stat"><strong>' + rows.filter(x => x.status === "received").length + '</strong><span>New requests</span></div>';
   if (!list) return;
   list.innerHTML = rows.length ? rows.map(item =>
-    '<article class="admin-booking" data-booking-id="' + escapeHtml(item.id) + '">' +
+    '<article class="admin-booking" data-booking-id="' + escapeHtml(item.id) + '" data-status="' + escapeHtml(item.status || "") + '" data-search="' + escapeHtml([item.service_description, item.client_id, item.id].join(" ")) + '">' +
       '<div class="admin-booking-main"><strong>' + escapeHtml(item.service_description || "Service booking") + '</strong>' +
       '<small>Client ID: ' + escapeHtml(item.client_id || "Unavailable") + '</small>' +
       '<small>Booking: ' + escapeHtml(String(item.id).slice(0,8)) + ' · ' + dateText(item.created_at) + '</small></div>' +
@@ -207,6 +207,18 @@ async function loadAdminDashboard(supabase) {
       '</select></label><small class="admin-feedback" role="status"></small></article>'
   ).join("") : '<p class="portal-empty">No bookings have been submitted yet.</p>';
 }
+
+function filterAdminBookings() {
+  const query = (document.querySelector("#admin-search")?.value || "").trim().toLowerCase();
+  const status = document.querySelector("#admin-filter-status")?.value || "";
+  document.querySelectorAll("#admin-bookings .admin-booking").forEach(card => {
+    const matchesText = (card.dataset.search || "").toLowerCase().includes(query);
+    const matchesStatus = !status || card.dataset.status === status;
+    card.hidden = !(matchesText && matchesStatus);
+  });
+}
+document.querySelector("#admin-search")?.addEventListener("input", filterAdminBookings);
+document.querySelector("#admin-filter-status")?.addEventListener("change", filterAdminBookings);
 
 document.querySelector("#admin-bookings")?.addEventListener("change", async event => {
   if (!event.target.matches(".admin-status")) return;
