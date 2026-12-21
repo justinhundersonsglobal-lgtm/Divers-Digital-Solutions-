@@ -201,14 +201,22 @@ async function loadAdminDashboard(supabase) {
     return;
   }
   const rows = bookings || [];
+  const clientIds = [...new Set(rows.map(item => item.client_id).filter(Boolean))];
+  let clientNames = new Map();
+  if (clientIds.length) {
+    const { data: profiles } = await supabase.from("profiles")
+      .select("id,full_name").in("id", clientIds);
+    clientNames = new Map((profiles || []).map(profile => [profile.id, profile.full_name || "Client"]));
+  }
   if (summary) summary.innerHTML =
     '<div class="admin-stat"><strong>' + rows.length + '</strong><span>Total bookings</span></div>' +
     '<div class="admin-stat"><strong>' + rows.filter(x => !["completed","closed","declined"].includes(x.status)).length + '</strong><span>Active requests</span></div>' +
     '<div class="admin-stat"><strong>' + rows.filter(x => x.status === "received").length + '</strong><span>New requests</span></div>';
   if (!list) return;
   list.innerHTML = rows.length ? rows.map(item =>
-    '<article class="admin-booking" data-booking-id="' + escapeHtml(item.id) + '" data-status="' + escapeHtml(item.status || "") + '" data-search="' + escapeHtml([item.service_description, item.client_id, item.id].join(" ")) + '">' +
+    '<article class="admin-booking" data-booking-id="' + escapeHtml(item.id) + '" data-status="' + escapeHtml(item.status || "") + '" data-search="' + escapeHtml([item.service_description, clientNames.get(item.client_id), item.client_id, item.id].join(" ")) + '">' +
       '<div class="admin-booking-main"><strong>' + escapeHtml(item.service_description || "Service booking") + '</strong>' +
+      '<small>Client: ' + escapeHtml(clientNames.get(item.client_id) || "Name unavailable") + '</small>' +
       '<small>Client ID: ' + escapeHtml(item.client_id || "Unavailable") + '</small>' +
       '<small>Booking: ' + escapeHtml(String(item.id).slice(0,8)) + ' · ' + dateText(item.created_at) + '</small></div>' +
       '<label>Update status<select class="admin-status" aria-label="Booking status">' +
