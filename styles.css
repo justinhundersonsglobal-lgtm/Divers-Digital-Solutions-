@@ -204,3 +204,15 @@ footer{background:#0b172b;color:#fff;padding:42px 9% 20px}.footer-top{display:fl
 \n
 .founder-note .founder-alias{display:block;font:600 13px "DM Sans",sans-serif;color:#d6a12e;letter-spacing:.2px;margin-top:7px}
 .founder-note .founder-lead{font:700 13px "Manrope",sans-serif;color:#d6a12e;letter-spacing:.3px;margin:12px 0}
+
+
+/* Founder social links */
+.footer-social{padding:34px 0;border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14);margin:28px 0}
+.footer-social h3{font-family:Manrope,sans-serif;font-size:clamp(1.45rem,3vw,2rem);margin:6px 0 8px;color:#fff}
+.footer-social h3 em{color:#e6ad55;font-style:normal}
+.footer-social>p:not(.eyebrow){color:rgba(255,255,255,.72);margin:0 0 18px}
+.social-links{display:flex;flex-wrap:wrap;gap:12px}
+.social-links a{display:inline-flex;align-items:center;gap:9px;padding:11px 17px;border:1px solid rgba(255,255,255,.22);border-radius:999px;color:#fff;text-decoration:none;font-weight:700;transition:background .2s ease,border-color .2s ease,transform .2s ease}
+.social-links a:hover{background:rgba(255,255,255,.1);border-color:#e6ad55;transform:translateY(-2px)}
+.social-links a span{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#e6ad55;color:#101e38;font-weight:800}
+@media(max-width:520px){.social-links{gap:9px}.social-links a{padding:10px 13px;font-size:.92rem}}
