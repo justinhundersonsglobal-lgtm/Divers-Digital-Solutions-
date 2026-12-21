@@ -21,10 +21,19 @@ if (toggle && nav) {
     const open = nav.classList.toggle("open");
     toggle.setAttribute("aria-expanded", String(open));
   });
-  nav.querySelectorAll("a").forEach(a => a.addEventListener("click", () => {
+  const closeMobileMenu = () => {
     nav.classList.remove("open");
     toggle.setAttribute("aria-expanded", "false");
-  }));
+  };
+  nav.querySelectorAll("a, button").forEach(item => item.addEventListener("click", closeMobileMenu));
+  document.addEventListener("click", event => {
+    if (nav.classList.contains("open") && !nav.contains(event.target) && !toggle.contains(event.target)) {
+      closeMobileMenu();
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeMobileMenu();
+  });
 }
 const year = document.querySelector("#year");
 if (year) year.textContent = new Date().getFullYear();
