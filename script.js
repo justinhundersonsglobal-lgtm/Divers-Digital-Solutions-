@@ -1,6 +1,10 @@
 const SUPABASE_URL = "https://zvemxzmyskrnwwaxflbe.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_T4g6mbnopJHYWbjRQ75e8g_DWNw66JH";
 let supabasePromise;
+let currentUser = null;
+let clientBookings = [];
+let clientProjects = [];
+
 function getSupabase() {
   if (!supabasePromise) {
     supabasePromise = import("https://esm.sh/@supabase/supabase-js@2")
@@ -33,18 +37,22 @@ const authNameWrap = document.querySelector("#auth-name-wrap");
 const authPhoneWrap = document.querySelector("#auth-phone-wrap");
 const authSubmit = document.querySelector("#auth-submit");
 const logoutButton = document.querySelector("#auth-logout");
+const dashboard = document.querySelector("#client-dashboard");
 let authMode = "login";
 
 function showAuth() {
   modal?.classList.add("open");
   modal?.setAttribute("aria-hidden", "false");
-  authMessage.textContent = "";
+  if (authMessage) authMessage.textContent = "";
 }
 function hideAuth() {
   modal?.classList.remove("open");
   modal?.setAttribute("aria-hidden", "true");
 }
-openAuth?.addEventListener("click", showAuth);
+openAuth?.addEventListener("click", () => {
+  if (currentUser) dashboard?.scrollIntoView({ behavior: "smooth" });
+  else showAuth();
+});
 closeAuth?.addEventListener("click", hideAuth);
 modal?.addEventListener("click", event => { if (event.target === modal) hideAuth(); });
 document.addEventListener("keydown", event => { if (event.key === "Escape") hideAuth(); });
@@ -74,20 +82,24 @@ authForm?.addEventListener("submit", async event => {
       const { data: result, error } = await supabase.auth.signUp({
         email: data.email.trim(),
         password: data.password,
-        options: { data: { full_name: data.full_name.trim(), phone: data.phone.trim() } }
+        options: { data: { full_name: data.full_name.trim(), phone: (data.phone || "").trim() } }
       });
       if (error) throw error;
       authMessage.textContent = result.session
         ? "Your account has been created and you are signed in."
         : "Account created. Check your email for the confirmation link, then return here to sign in.";
-      if (result.session) await refreshAuthState(result.session.user);
+      if (result.session) {
+        await refreshAuthState(result.session.user);
+        hideAuth();
+      }
     } else {
       const { data: result, error } = await supabase.auth.signInWithPassword({
         email: data.email.trim(), password: data.password
       });
       if (error) throw error;
-      authMessage.textContent = "Signed in successfully.";
       await refreshAuthState(result.user);
+      authMessage.textContent = "Signed in successfully.";
+      hideAuth();
     }
   } catch (error) {
     authMessage.textContent = error.message || "Something went wrong. Please try again.";
@@ -97,48 +109,195 @@ authForm?.addEventListener("submit", async event => {
   }
 });
 
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+function money(value) {
+  const amount = Number(value || 0);
+  return new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 2 }).format(amount);
+}
+function dateText(value) {
+  return value ? new Date(value).toLocaleDateString("en-KE", { year: "numeric", month: "short", day: "numeric" }) : "Not set";
+}
+function showList(id, items, formatter, emptyText = "Nothing here yet.") {
+  const target = document.querySelector("#" + id);
+  if (!target) return;
+  target.innerHTML = items.length ? items.map(formatter).join("") : '<p class="portal-empty">' + escapeHtml(emptyText) + '</p>';
+}
+
 async function refreshAuthState(user) {
   if (!user) return;
+  currentUser = user;
   const supabase = await getSupabase();
   openAuth.textContent = "My account";
   logoutButton.hidden = false;
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (profile?.role === "admin") {
-    authMessage.textContent += "\\nAdmin account recognised. Your admin workspace will be connected in the next setup step.";
+  if (dashboard) dashboard.hidden = false;
+  const { data: profile } = await supabase.from("profiles").select("full_name,role").eq("id", user.id).maybeSingle();
+  const displayName = profile?.full_name || user.user_metadata?.full_name || user.email;
+  const welcome = document.querySelector("#portal-welcome");
+  if (welcome) welcome.textContent = "Welcome, " + displayName + ". Your account is connected.";
+  await loadClientDashboard(supabase, user);
+}
+
+async function loadClientDashboard(supabase, user) {
+  const ids = async (table, column = "id") => {
+    const { data, error } = await supabase.from(table).select(column).eq("client_id", user.id);
+    if (error) throw error;
+    return (data || []).map(row => row[column]);
+  };
+  try {
+    const { data: bookings, error: bookingError } = await supabase.from("bookings").select("*").eq("client_id", user.id).order("created_at", { ascending: false });
+    if (bookingError) throw bookingError;
+    clientBookings = bookings || [];
+    showList("portal-bookings", clientBookings, item =>
+      '<div class="portal-item"><strong>' + escapeHtml(item.service_description || "Service booking") + '</strong><span>Status: ' + escapeHtml(item.status || "Received") + '</span><small>Submitted: ' + dateText(item.created_at) + '</small></div>');
+    const bookingIds = clientBookings.map(item => item.id);
+    const { data: quotations, error: quoteError } = bookingIds.length
+      ? await supabase.from("quotations").select("*").in("booking_id", bookingIds).order("created_at", { ascending: false })
+      : { data: [], error: null };
+    if (quoteError) throw quoteError;
+    showList("portal-quotations", quotations || [], item =>
+      '<div class="portal-item"><strong>' + escapeHtml(item.quote_number || "Quotation") + '</strong><span>Total: ' + money(item.total) + '</span><small>Status: ' + escapeHtml(item.status || "Pending") + ' · Valid until: ' + dateText(item.valid_until) + '</small></div>');
+    const { data: projects, error: projectError } = bookingIds.length
+      ? await supabase.from("projects").select("*").in("booking_id", bookingIds).order("created_at", { ascending: false })
+      : { data: [], error: null };
+    if (projectError) throw projectError;
+    clientProjects = projects || [];
+    showList("portal-projects", clientProjects, item =>
+      '<div class="portal-item"><strong>' + escapeHtml(item.project_name || "Project") + '</strong><span>' + escapeHtml(item.status || "In progress") + ' · ' + Number(item.progress || 0) + '%</span><div class="portal-progress"><span style="width:' + Math.max(0, Math.min(100, Number(item.progress || 0))) + '%"></span></div><small>Due: ' + dateText(item.due_date) + '</small></div>');
+    const { data: invoices, error: invoiceError } = bookingIds.length
+      ? await supabase.from("invoices").select("*").in("booking_id", bookingIds).order("created_at", { ascending: false })
+      : { data: [], error: null };
+    if (invoiceError) throw invoiceError;
+    const invoiceIds = (invoices || []).map(item => item.id);
+    const { data: payments, error: paymentError } = invoiceIds.length
+      ? await supabase.from("payments").select("*").in("invoice_id", invoiceIds)
+      : { data: [], error: null };
+    if (paymentError) throw paymentError;
+    showList("portal-invoices", invoices || [], item => {
+      const paid = (payments || []).filter(payment => payment.invoice_id === item.id).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+      return '<div class="portal-item"><strong>' + escapeHtml(item.invoice_number || "Invoice") + '</strong><span>' + money(item.amount) + ' · Paid: ' + money(paid) + '</span><small>Status: ' + escapeHtml(item.status || "Pending") + ' · Due: ' + dateText(item.due_date) + '</small></div>';
+    });
+    const projectIds = clientProjects.map(item => item.id);
+    const { data: deliverables, error: deliverableError } = projectIds.length
+      ? await supabase.from("deliverables").select("*").in("project_id", projectIds).order("uploaded_at", { ascending: false })
+      : { data: [], error: null };
+    if (deliverableError) throw deliverableError;
+    showList("portal-deliverables", deliverables || [], item =>
+      '<div class="portal-item"><strong>' + escapeHtml(item.title || "Project file") + '</strong><small>' + escapeHtml(item.description || "") + '</small>' +
+      (item.file_url && /^https?:\/\//i.test(item.file_url) ? '<a href="' + escapeHtml(item.file_url) + '" target="_blank" rel="noopener">Open deliverable ↗</a>' : "") +
+      '<small>Uploaded: ' + dateText(item.uploaded_at) + '</small></div>');
+    const { data: notifications, error: notificationError } = await supabase.from("notifications").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20);
+    if (notificationError) throw notificationError;
+    showList("portal-notifications", notifications || [], item =>
+      '<div class="portal-item"><strong>' + escapeHtml(item.title) + '</strong><small>' + escapeHtml(item.message) + '</small><small>' + dateText(item.created_at) + (item.is_read ? " · Read" : " · New") + '</small></div>');
+    const projectSelect = document.querySelector("#revision-project");
+    if (projectSelect) projectSelect.innerHTML = '<option value="">Choose a project</option>' + clientProjects.map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.project_name || "Project") + '</option>').join("");
+    const bookingSelect = document.querySelector("#review-booking");
+    if (bookingSelect) bookingSelect.innerHTML = '<option value="">General review (optional booking)</option>' + clientBookings.map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.service_description || "Booking") + '</option>').join("");
+  } catch (error) {
+    console.error("Dashboard loading error:", error);
+    ["portal-bookings","portal-quotations","portal-projects","portal-invoices","portal-deliverables","portal-notifications"].forEach(id => {
+      const target = document.querySelector("#" + id);
+      if (target) target.textContent = "Unable to load this section: " + error.message;
+    });
   }
 }
+
 logoutButton?.addEventListener("click", async () => {
   const supabase = await getSupabase();
   const { error } = await supabase.auth.signOut();
   if (error) { authMessage.textContent = error.message; return; }
+  currentUser = null;
   openAuth.textContent = "Client login";
   logoutButton.hidden = true;
+  if (dashboard) dashboard.hidden = true;
   authMessage.textContent = "You have signed out.";
 });
-getSupabase().then(supabase => supabase.auth.getSession()).then(({ data }) => {
-  if (data.session?.user) refreshAuthState(data.session.user);
-}).catch(error => {
-  console.error("Client login service could not load:", error);
-});
+
+getSupabase().then(async supabase => {
+  const { data } = await supabase.auth.getSession();
+  if (data.session?.user) await refreshAuthState(data.session.user);
+}).catch(error => console.error("Client login service could not load:", error));
 
 const bookingForm = document.querySelector("#booking-form");
-bookingForm?.addEventListener("submit", event => {
+bookingForm?.addEventListener("submit", async event => {
   event.preventDefault();
-  const data = Object.fromEntries(new FormData(bookingForm).entries());
-  const message = [
-    "DIVERS DIGITAL SOLUTIONS — PROJECT ENQUIRY",
-    `Name: ${data.name}`,
-    `Email: ${data.email}`,
-    `Phone: ${data.phone || "Not provided"}`,
-    `Division: ${data.division}`,
-    `Service: ${data.service}`,
-    `Project: ${data.details}`
-  ].join("\\n");
   const result = document.querySelector("#form-result");
-  result.textContent = "Your enquiry is ready. We are connecting online booking storage in the next setup step.";
-  if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(message).then(() => {
-      result.textContent = "Enquiry summary copied. Online booking submission will be enabled after the booking table fields are verified.";
-    }).catch(() => { result.textContent = "Please copy the enquiry details and send them to us on WhatsApp or email."; });
+  const submit = bookingForm.querySelector('button[type="submit"]');
+  const data = Object.fromEntries(new FormData(bookingForm).entries());
+  submit.disabled = true;
+  result.textContent = "Submitting your booking…";
+  try {
+    const supabase = await getSupabase();
+    const { data: authData } = await supabase.auth.getUser();
+    const user = authData.user;
+    if (!user) {
+      result.textContent = "Please sign in or create a client account first. Your enquiry details are still in the form.";
+      showAuth();
+      return;
+    }
+    const [{ data: divisions, error: divisionError }, { data: services, error: serviceError }] = await Promise.all([
+      supabase.from("divisions").select("id,name"),
+      supabase.from("services").select("id,name").eq("is_active", true)
+    ]);
+    if (divisionError) throw divisionError;
+    if (serviceError) throw serviceError;
+    const division = (divisions || []).find(item => item.name.toLowerCase() === data.division.toLowerCase());
+    const service = (services || []).find(item => item.name.toLowerCase() === data.service.toLowerCase());
+    const { error } = await supabase.from("bookings").insert({
+      client_id: user.id,
+      division_id: division?.id || null,
+      service_id: service?.id || null,
+      service_description: data.service + " — " + data.details,
+      status: "pending"
+    });
+    if (error) throw error;
+    result.textContent = "Your booking has been submitted successfully. You can track it in your client dashboard.";
+    bookingForm.reset();
+    await refreshAuthState(user);
+    dashboard?.scrollIntoView({ behavior: "smooth" });
+  } catch (error) {
+    result.textContent = "We could not submit your booking: " + (error.message || "Please try again.");
+  } finally {
+    submit.disabled = false;
   }
+});
+
+document.querySelector("#revision-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const feedback = document.querySelector("#revision-feedback");
+  const data = Object.fromEntries(new FormData(form).entries());
+  feedback.textContent = "Sending request…";
+  try {
+    const supabase = await getSupabase();
+    const { error } = await supabase.from("revisions").insert({ project_id: data.project_id, client_id: currentUser.id, request: data.request, status: "pending" });
+    if (error) throw error;
+    feedback.textContent = "Revision request submitted.";
+    form.reset();
+  } catch (error) { feedback.textContent = "Could not submit: " + error.message; }
+});
+
+document.querySelector("#review-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const feedback = document.querySelector("#review-feedback");
+  const data = Object.fromEntries(new FormData(form).entries());
+  feedback.textContent = "Sending review…";
+  try {
+    const supabase = await getSupabase();
+    const { error } = await supabase.from("reviews").insert({
+      booking_id: data.booking_id || null,
+      client_id: currentUser.id,
+      rating: Number(data.rating),
+      comment: data.comment || "",
+      is_approved: false
+    });
+    if (error) throw error;
+    feedback.textContent = "Thank you. Your review has been submitted for approval.";
+    form.reset();
+  } catch (error) { feedback.textContent = "Could not submit: " + error.message; }
 });
