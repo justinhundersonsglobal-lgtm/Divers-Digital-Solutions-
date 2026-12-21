@@ -1,4 +1,4 @@
-const CACHE_NAME = "divers-digital-shell-v1";
+const CACHE_NAME = "divers-static-v4";
 const CORE_ASSETS = [
   "/",
   "/index.html",
