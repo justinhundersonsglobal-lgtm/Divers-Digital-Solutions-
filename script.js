@@ -35,6 +35,23 @@ if (toggle && nav) {
     if (event.key === "Escape") closeMobileMenu();
   });
 }
+const portfolioFilters = document.querySelectorAll(".portfolio-filter");
+const portfolioCards = document.querySelectorAll(".portfolio-card");
+portfolioFilters.forEach(filter => {
+  filter.addEventListener("click", () => {
+    const selected = filter.dataset.filter || "all";
+    portfolioFilters.forEach(button => {
+      const active = button === filter;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    portfolioCards.forEach(card => {
+      const show = selected === "all" || card.dataset.category === selected;
+      card.hidden = !show;
+    });
+  });
+});
+
 const year = document.querySelector("#year");
 if (year) year.textContent = new Date().getFullYear();
 
