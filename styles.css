@@ -33,3 +33,26 @@
 .auth-message{font-size:12px;line-height:1.6;color:#245b3a;white-space:pre-wrap}
 .auth-logout{border:1px solid #dce2e9;background:#fff;padding:10px 16px;cursor:pointer}
 @media(max-width:650px){.account-cta{width:100%;text-align:left}.auth-panel{padding:27px 22px}}
+
+
+/* Client dashboard */
+.client-dashboard[hidden]{display:none!important}
+.portal-welcome{background:#eaf0f6;border-left:4px solid #f5b52e;padding:16px 20px;margin:-18px 0 25px;font-size:13px;font-weight:700}
+.portal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.portal-card{background:#fff;border:1px solid #e3e8ef;padding:24px;min-width:0}
+.portal-card h3{font:800 17px Manrope;margin:0 0 17px}
+.portal-list{display:grid;gap:12px}
+.portal-item{display:grid;gap:6px;border-bottom:1px solid #edf0f4;padding:0 0 12px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.portal-item:last-child{border-bottom:0;padding-bottom:0}
+.portal-item strong{font-size:13px;color:#14233d}
+.portal-item span{color:#3e5878;font-weight:700}
+.portal-item small,.portal-empty{color:#7a8798;font-size:11px}
+.portal-item a{color:#986b0d;font-weight:800;text-decoration:underline;width:max-content}
+.portal-progress{height:7px;background:#e8edf3;border-radius:10px;overflow:hidden}
+.portal-progress span{display:block;height:100%;background:#e4aa2e;border-radius:10px}
+.portal-actions{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.portal-card label{display:block;font-size:11px;font-weight:800;margin:13px 0}
+.portal-card input,.portal-card select,.portal-card textarea{display:block;width:100%;margin-top:7px;padding:12px;border:1px solid #dce2e9;background:#fbfcfd;font:13px "DM Sans",sans-serif;color:#18253a}
+.portal-card .button{width:100%}
+.portal-feedback{font-size:12px;color:#245b3a;line-height:1.5}
+@media(max-width:650px){.portal-grid,.portal-actions{grid-template-columns:1fr}.portal-card{padding:20px}}
