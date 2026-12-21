@@ -568,3 +568,31 @@ document.querySelector("#cart-checkout")?.addEventListener("click", () => {
   document.querySelector("#form-result").textContent = "Your cart has been added to the booking form. Submit the booking request to receive confirmation and a final quote.";
 });
 renderCart();
+
+
+// Progressive Web App: enable installation and offline access to the core site shell.
+let deferredInstallPrompt = null;
+const installAppButton = document.querySelector("#install-app");
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (installAppButton) installAppButton.hidden = false;
+});
+installAppButton?.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  installAppButton.hidden = true;
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  if (installAppButton) installAppButton.hidden = true;
+});
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(error => {
+      console.error("App offline support could not be enabled:", error);
+    });
+  });
+}
