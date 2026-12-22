@@ -481,6 +481,11 @@ async function loadAdminMessages(supabase, bookings = [], clientNames = new Map(
   const { data, error } = await supabase.from("messages").select("*").order("created_at", { ascending: false }).limit(100);
   if (error) { thread.innerHTML = '<p class="portal-empty">Could not load messages: ' + escapeHtml(error.message) + '</p>'; return; }
   const rows = (data || []).reverse();
+  const ids = [...new Set(rows.map(message => message.client_id).filter(Boolean))];
+  if (ids.length && !clientNames.size) {
+    const { data: profiles } = await supabase.from("profiles").select("id,full_name,name").in("id", ids);
+    clientNames = new Map((profiles || []).map(profile => [profile.id, profile.full_name || profile.name || "Client"]));
+  }
   thread.innerHTML = rows.length ? rows.map(message => '<article class="message-bubble ' + (message.sender_id === currentUser?.id ? "from-admin" : "from-client") + '"><strong>' + escapeHtml(clientNames.get(message.client_id) || "Client") + (message.sender_id === currentUser?.id ? " · Divers" : " · Client") + '</strong><p>' + escapeHtml(message.message) + '</p><small>' + dateText(message.created_at) + (message.is_read ? " · Read" : " · New") + '</small></article>').join("") : '<p class="portal-empty">No client messages yet.</p>';
   thread.scrollTop = thread.scrollHeight;
   const unread = rows.filter(message => message.sender_id !== currentUser?.id && !message.is_read).map(message => message.id);
@@ -520,9 +525,6 @@ document.querySelector("#admin-message-form")?.addEventListener("submit", async 
     await loadAdminMessages(supabase);
   } catch (error) { feedback.textContent = "Could not send reply: " + error.message; }
   finally { button.disabled = false; }
-});
-document.querySelector("#admin-refresh")?.addEventListener("click", async () => {
-  if (currentRole === "admin") await loadAdminDashboard(await getSupabase());
 });
 
 // Admin project creation and progress updates.
