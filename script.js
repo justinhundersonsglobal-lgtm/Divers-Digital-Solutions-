@@ -514,8 +514,24 @@ async function loadClientDashboard(supabase, user) {
     "portal-bookings",
     "bookings",
     supabase.from("bookings").select("*").eq("client_id", user.id).order("created_at", { ascending: false }),
-    item => '<div class="portal-item"><strong>' + escapeHtml(item.service_description || "Service booking") + '</strong><span>Status: ' + escapeHtml(item.status || "Received") + '</span><small>Submitted: ' + dateText(item.created_at) + '</small></div>'
+    item => '<div class="portal-item booking-portal-item"><strong>' + escapeHtml(item.service_description || "Service booking") + '</strong><span>Status: ' + escapeHtml(item.status || "Received") + '</span><small>Submitted: ' + dateText(item.created_at) + '</small><button type="button" class="button primary portal-pay-now" data-booking-pay="' + escapeHtml(item.id) + '">Pay now</button><small class="payment-guidance">Tap to view payment options. Please pay only after Divers confirms your quotation and deposit amount.</small></div>'
   ) || [];
+
+  const bookingsTarget = document.querySelector("#portal-bookings");
+  bookingsTarget?.addEventListener("click", event => {
+    const payButton = event.target.closest("[data-booking-pay]");
+    if (!payButton) return;
+    latestBookingReference = payButton.dataset.bookingPay || "";
+    const paymentPanel = document.querySelector("#payment-options");
+    const payToggle = document.querySelector("#pay-now-toggle");
+    if (paymentPanel) paymentPanel.hidden = false;
+    if (payToggle) {
+      payToggle.setAttribute("aria-expanded", "true");
+      const arrow = payToggle.querySelector(".pay-now-arrow");
+      if (arrow) arrow.textContent = "−";
+    }
+    document.querySelector("#cart")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 
   const bookingIds = clientBookings.map(item => item.id);
   const quotations = await loadSection(
