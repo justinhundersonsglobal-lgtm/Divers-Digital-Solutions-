@@ -160,7 +160,7 @@
     <div class="section-head"><div><p class="eyebrow">BILLING CONTROL</p><h2>Invoices &amp; <em>receipts.</em></h2></div><p>Create a client invoice with a due date. Clients can open it and save a PDF from their dashboard.</p></div>
     <form id="admin-invoice-form" class="invoice-create-form">
       <label>Client booking<select name="booking_id" id="admin-invoice-booking" required><option value="">Choose a booking</option></select></label>
-      <label>Invoice number<input name="invoice_number" maxlength="60" placeholder="e.g. DVS-2026-001" required></label>
+      <p class="invoice-note">Invoice number is generated automatically when the invoice is created.</p>
       <label>Amount (KSh)<input name="amount" type="number" min="1" step="0.01" required placeholder="Enter agreed amount"></label>
       <label>Due date<input name="due_date" type="date"></label>
       <button class="button primary" type="submit">Create invoice</button>
