@@ -128,14 +128,14 @@
 <section class="client-dashboard section" id="client-dashboard" hidden>
   <div class="section-head client-dashboard-head"><div><p class="eyebrow">YOUR CLIENT SPACE</p><h2>Project <em>dashboard.</em></h2></div><div class="client-head-actions"><p>Track your requests, project progress, quotations, invoices and updates.</p><div class="client-notification-wrap"><button type="button" id="client-notification-toggle" class="client-notification-button" aria-label="Open notifications" aria-expanded="false" aria-controls="client-notification-panel"><span aria-hidden="true">🔔</span><span class="client-notification-label">Notifications</span><span id="client-notification-count" class="client-notification-count" hidden>0</span></button><div id="client-notification-panel" class="client-notification-panel" hidden><div class="client-notification-title"><strong>New account documents</strong><span>Latest updates from Divers</span></div><div id="client-notification-items"><p class="portal-empty">Your document notifications will appear here.</p></div></div></div></div></div>
   <div class="portal-welcome" id="portal-welcome"></div>
-  <div class="portal-grid">
+  <nav class="client-portal-menu" aria-label="Client account menu"><a href="#client-overview">Overview</a><a class="documents-menu-link" href="#client-documents">Download documents</a><a href="#portal-projects">Projects</a><a href="#client-messages-title">Messages</a></nav>
+  <div class="portal-grid" id="client-overview">
     <article class="portal-card"><h3>My bookings</h3><div id="portal-bookings" class="portal-list">Loading…</div></article>
-    <article class="portal-card"><h3>Quotations</h3><div id="portal-quotations" class="portal-list">Loading…</div></article>
     <article class="portal-card"><h3>Projects</h3><div id="portal-projects" class="portal-list">Loading…</div></article>
-    <article class="portal-card"><h3>Invoices & payments</h3><div id="portal-invoices" class="portal-list">Loading…</div></article>
     <article class="portal-card"><h3>Deliverables</h3><div id="portal-deliverables" class="portal-list">Loading…</div></article>
     <article class="portal-card"><h3>Notifications</h3><div id="portal-notifications" class="portal-list">Loading…</div></article>
   </div>
+  <section class="client-documents-section" id="client-documents" aria-labelledby="client-documents-title"><div class="section-head"><div><p class="eyebrow">YOUR ACCOUNT FILES</p><h3 id="client-documents-title">Download <em>documents.</em></h3></div><p>Access your quotations, invoices and payment receipts in one place.</p></div><div class="portal-grid document-download-grid"><article class="portal-card"><h3>Quotations</h3><div id="portal-quotations" class="portal-list">Loading…</div></article><article class="portal-card"><h3>Invoices & payments</h3><div id="portal-invoices" class="portal-list">Loading…</div></article></div></section>
   <section class="message-centre portal-card" aria-labelledby="client-messages-title">
     <div class="message-centre-head"><div><p class="eyebrow">DIRECT SUPPORT</p><h3 id="client-messages-title">Messages with Divers</h3></div><span class="message-live">Client support</span></div>
     <div id="client-message-thread" class="message-thread" aria-live="polite"><p class="portal-empty">Your conversation will appear here.</p></div>
