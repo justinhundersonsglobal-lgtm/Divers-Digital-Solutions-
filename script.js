@@ -183,6 +183,68 @@ function showList(id, items, formatter, emptyText = "Nothing here yet.") {
   target.innerHTML = items.length ? items.map(formatter).join("") : '<p class="portal-empty">' + escapeHtml(emptyText) + '</p>';
 }
 
+function updateClientDocumentNotifications(quotations, invoices, bookings, user) {
+  const panel = document.querySelector("#client-notification-panel");
+  const items = document.querySelector("#client-notification-items");
+  const count = document.querySelector("#client-notification-count");
+  if (!panel || !items || !count) return;
+  const docs = [];
+  (quotations || []).forEach(item => {
+    const booking = (bookings || []).find(row => row.id === item.booking_id) || {};
+    const printable = {
+      number: item.quote_number || "Quotation",
+      total: money(item.total),
+      amount: Number(item.total || 0),
+      deposit: money(Number(item.total || 0) * 0.5),
+      valid: item.valid_until ? dateText(item.valid_until) : "Not specified",
+      issued: dateText(item.created_at),
+      client: user.user_metadata?.full_name || user.user_metadata?.name || user.email || "Client",
+      email: user.email || "",
+      phone: user.user_metadata?.phone || "",
+      service: booking.service_description || "Agreed services",
+      booking: String(item.booking_id || "").slice(0, 8)
+    };
+    docs.push({ date: item.created_at || "", title: "Quotation · " + (item.quote_number || "New quotation"), amount: money(item.total), button: '<button type="button" class="button light" data-print-quotation="' + encodeURIComponent(JSON.stringify(printable)) + '">Open / download quotation</button>' });
+  });
+  (invoices || []).forEach(item => {
+    const booking = (bookings || []).find(row => row.id === item.booking_id) || {};
+    const fullAmount = (booking.service_description || "").match(/KSh\s*([\d,]+)/i)?.[1] || "";
+    const printable = {
+      number: item.invoice_number || "Invoice",
+      amount: money(item.amount),
+      description: booking.service_description || "Agreed services",
+      booking: String(item.booking_id || "").slice(0, 8),
+      issued: dateText(item.created_at),
+      due: dateText(item.due_date),
+      isDeposit: /Social Media Management/i.test(booking.service_description || ""),
+      fullAmount
+    };
+    docs.push({ date: item.created_at || "", title: "Startup invoice · " + (item.invoice_number || "New invoice"), amount: money(item.amount) + " due", button: '<button type="button" class="button light" data-print-invoice="' + encodeURIComponent(JSON.stringify(printable)) + '">Open / download invoice</button>' });
+  });
+  docs.sort((a,b) => new Date(b.date || 0) - new Date(a.date || 0));
+  const visible = docs.slice(0, 8);
+  count.textContent = String(visible.length);
+  count.hidden = visible.length === 0;
+  items.innerHTML = visible.length ? visible.map(doc => '<article class="client-notification-item"><strong>' + escapeHtml(doc.title) + '</strong><span>' + escapeHtml(doc.amount) + '</span><small>' + dateText(doc.date) + '</small>' + doc.button + '</article>').join("") : '<p class="portal-empty">No new documents yet. When Divers receives your booking, your quotation and invoice will appear here.</p>';
+}
+document.querySelector("#client-notification-toggle")?.addEventListener("click", () => {
+  const button = document.querySelector("#client-notification-toggle");
+  const panel = document.querySelector("#client-notification-panel");
+  if (!button || !panel) return;
+  const opening = panel.hidden;
+  panel.hidden = !opening;
+  button.setAttribute("aria-expanded", String(opening));
+});
+document.addEventListener("click", event => {
+  const wrap = document.querySelector(".client-notification-wrap");
+  const panel = document.querySelector("#client-notification-panel");
+  const button = document.querySelector("#client-notification-toggle");
+  if (wrap && panel && !wrap.contains(event.target)) {
+    panel.hidden = true;
+    button?.setAttribute("aria-expanded", "false");
+  }
+});
+
 async function refreshAuthState(user) {
   if (!user) return;
   currentUser = user;
@@ -739,6 +801,8 @@ async function loadClientDashboard(supabase, user) {
       });
     }
   }
+
+  updateClientDocumentNotifications(quotations || [], invoices || [], clientBookings, user);
 
   const projectIds = clientProjects.map(item => item.id);
   await loadSection(
