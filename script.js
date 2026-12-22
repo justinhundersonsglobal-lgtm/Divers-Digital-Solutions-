@@ -227,6 +227,14 @@ function updateClientDocumentNotifications(quotations, invoices, bookings, user)
   count.hidden = visible.length === 0;
   items.innerHTML = visible.length ? visible.map(doc => '<article class="client-notification-item"><strong>' + escapeHtml(doc.title) + '</strong><span>' + escapeHtml(doc.amount) + '</span><small>' + dateText(doc.date) + '</small>' + doc.button + '</article>').join("") : '<p class="portal-empty">No new documents yet. When Divers receives your booking, your quotation and invoice will appear here.</p>';
 }
+document.querySelector("#client-notification-panel")?.addEventListener("click", event => {
+  const quoteButton = event.target.closest("[data-print-quotation]");
+  const invoiceButton = event.target.closest("[data-print-invoice]");
+  try {
+    if (quoteButton) printQuotationDocument(JSON.parse(decodeURIComponent(quoteButton.dataset.printQuotation)));
+    if (invoiceButton) printInvoiceDocument(JSON.parse(decodeURIComponent(invoiceButton.dataset.printInvoice)));
+  } catch { alert("This document could not be opened. Please refresh your dashboard and try again."); }
+});
 document.querySelector("#client-notification-toggle")?.addEventListener("click", () => {
   const button = document.querySelector("#client-notification-toggle");
   const panel = document.querySelector("#client-notification-panel");
