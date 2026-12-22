@@ -269,6 +269,29 @@ async function refreshAuthState(user) {
   const displayName = profile?.full_name || user.user_metadata?.full_name || user.email;
   const welcome = document.querySelector("#portal-welcome");
   if (welcome) welcome.textContent = "Welcome, " + displayName + ". Your account is connected.";
+  const memberCard = document.querySelector("#client-membership-card");
+  if (memberCard && profile?.role !== "admin" && user.email?.toLowerCase() !== "justinhundersonsglobal@gmail.com") {
+    let hash = 2166136261;
+    for (const char of String(user.id || "")) { hash ^= char.charCodeAt(0); hash = Math.imul(hash, 16777619); }
+    const clientId = "DVS-" + (hash >>> 0).toString(36).toUpperCase().padStart(7, "0").slice(-7);
+    const memberSince = user.created_at ? new Date(user.created_at).toLocaleDateString("en-KE", {day:"numeric",month:"short",year:"numeric"}) : "Member";
+    memberCard.innerHTML = '<div class="membership-card-top"><img src="divers-logo.svg" alt="Divers Digital Solutions"><span>CLIENT MEMBERSHIP</span></div><div class="membership-card-main"><small>PROUD MEMBER</small><strong>' + escapeHtml(displayName) + '</strong><div class="membership-id-row"><span><small>CLIENT ID</small><b>' + clientId + '</b></span><button type="button" class="membership-copy" data-copy-client-id="' + clientId + '">Copy ID</button></div></div><div class="membership-card-foot"><span>MEMBER SINCE ' + escapeHtml(memberSince.toUpperCase()) + '</span><span>STRATEGY · CREATIVITY · VISIBILITY</span></div>';
+    memberCard.hidden = false;
+    if (!memberCard.dataset.copyBound) {
+      memberCard.addEventListener("click", async event => {
+        const button = event.target.closest("[data-copy-client-id]");
+        if (!button) return;
+        try {
+          await navigator.clipboard.writeText(button.dataset.copyClientId);
+          button.textContent = "Copied ✓";
+          setTimeout(() => { button.textContent = "Copy ID"; }, 1800);
+        } catch {
+          button.textContent = button.dataset.copyClientId;
+        }
+      });
+      memberCard.dataset.copyBound = "true";
+    }
+  }
   // The email fallback keeps the admin panel visible if profile-row reading is temporarily blocked by RLS. Booking data remains protected by Supabase admin policies.
   const isAdmin = profile?.role === "admin" || user.email?.toLowerCase() === "justinhundersonsglobal@gmail.com";
   currentRole = isAdmin ? "admin" : (profile?.role || "client");
