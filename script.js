@@ -196,6 +196,7 @@ function updateClientDocumentNotifications(quotations, invoices, bookings, user)
       total: money(item.total),
       amount: Number(item.total || 0),
       deposit: money(Number(item.total || 0) * 0.5),
+      balance: money(Number(item.total || 0) * 0.5),
       valid: item.valid_until ? dateText(item.valid_until) : "Not specified",
       issued: dateText(item.created_at),
       client: user.user_metadata?.full_name || user.user_metadata?.name || user.email || "Client",
@@ -216,7 +217,7 @@ function updateClientDocumentNotifications(quotations, invoices, bookings, user)
       client: user.user_metadata?.full_name || user.user_metadata?.name || user.email || "Client",
       email: user.email || "",
       phone: user.user_metadata?.phone || "",
-      balance: money(Math.max(0, Number((booking.service_description || "").match(/KSh\\s*([\\d,]+)/i)?.[1]?.replace(/,/g,"") || 0) - Number(item.amount || 0))),
+      balance: money(Math.max(0, Number((booking.service_description || "").match(/KSh\s*([\d,]+)/i)?.[1]?.replace(/,/g,"") || 0) - Number(item.amount || 0))),
       booking: String(item.booking_id || "").slice(0, 8),
       issued: dateText(item.created_at),
       due: dateText(item.due_date),
@@ -825,7 +826,7 @@ async function loadClientDashboard(supabase, user) {
     "portal-invoices",
     "invoices",
     bookingIds.length ? supabase.from("invoices").select("*").in("booking_id", bookingIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
-    item => { const booking = clientBookings.find(row => row.id === item.booking_id) || {}; const payload = encodeURIComponent(JSON.stringify({ number: item.invoice_number || "Invoice", amount: money(item.amount), description: booking.service_description || "Agreed services", booking: String(item.booking_id || "").slice(0,8), issued: dateText(item.created_at), due: dateText(item.due_date), isDeposit: /Social Media Management/i.test(booking.service_description || ""), fullAmount: (booking.service_description || "").match(/KSh\s*([\d,]+)/i)?.[1] || "" })); return '<div class="portal-item"><strong>' + escapeHtml(item.invoice_number || "Invoice") + '</strong><span>' + money(item.amount) + '</span><small>Status: ' + escapeHtml(item.status || "Pending") + ' · Due: ' + dateText(item.due_date) + '</small><button type="button" class="button light invoice-print-button" data-print-invoice="' + payload + '">Download / Print PDF</button></div>'; }
+    item => { const booking = clientBookings.find(row => row.id === item.booking_id) || {}; const fullAmount = (booking.service_description || "").match(/KSh\s*([\d,]+)/i)?.[1] || ""; const payload = encodeURIComponent(JSON.stringify({ number: item.invoice_number || "Invoice", amount: money(item.amount), description: booking.service_description || "Agreed services", client: user.user_metadata?.full_name || user.user_metadata?.name || user.email || "Client", email: user.email || "", phone: user.user_metadata?.phone || "", balance: money(Math.max(0, Number(fullAmount.replace(/,/g,"") || 0) - Number(item.amount || 0))), booking: String(item.booking_id || "").slice(0,8), issued: dateText(item.created_at), due: dateText(item.due_date), isDeposit: /Social Media Management/i.test(booking.service_description || ""), fullAmount })); return '<div class="portal-item"><strong>' + escapeHtml(item.invoice_number || "Invoice") + '</strong><span>' + money(item.amount) + '</span><small>Status: ' + escapeHtml(item.status || "Pending") + ' · Due: ' + dateText(item.due_date) + '</small><button type="button" class="button light invoice-print-button" data-print-invoice="' + payload + '">Download / Print PDF</button></div>'; }
   ) || [];
 
   const invoiceIds = invoices.map(item => item.id);
