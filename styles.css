@@ -650,3 +650,19 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .bottom-nav-item:focus-visible{outline:2px solid #f5b52e;outline-offset:2px;border-radius:7px}
 @media(min-width:900px){.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(680px,90vw);border:1px solid #e3e8ef;border-bottom:0;border-radius:14px 14px 0 0}}
 @media(max-width:650px){body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}.bottom-nav{padding-top:7px}.bottom-nav-item{font-size:9px}.bottom-nav-icon{font-size:20px}}
+
+
+/* App-style section navigation: one screen at a time, never a long footer page. */
+body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+body.app-shell .topbar nav,body.app-shell .topbar .menu-toggle{display:none!important}
+body.app-shell main>section{display:none}
+body.app-shell[data-app-page="home"] main>#home{display:grid}
+body.app-shell[data-app-page="categories"] main>:is(#services,#divisions,#testimonials){display:block}
+body.app-shell[data-app-page="pricing"] main>:is(#packages,#cart){display:block}
+body.app-shell[data-app-page="bookings"] main>#booking{display:grid}
+body.app-shell[data-app-page="account"] main>:is(#client-dashboard,#admin-dashboard){display:block}
+body.app-shell footer{display:none!important}
+body.app-shell main{min-height:calc(100vh - 150px)}
+.bottom-nav-item{font:700 10px "DM Sans",sans-serif}
+.bottom-nav-item.active{color:#101e38}
+.bottom-nav-item.active .bottom-nav-icon{color:#c28a16}
