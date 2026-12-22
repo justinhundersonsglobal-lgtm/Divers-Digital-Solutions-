@@ -604,7 +604,42 @@ function cartMoney(value) {
 }
 function saveCart() {
   localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(serviceCart));
-  // Send payment proof to Divers for manual review via WhatsApp.
+  renderCart();
+}
+
+// Reveal the payment methods only when the customer taps Pay now.
+document.querySelector("#pay-now-toggle")?.addEventListener("click", event => {
+  const button = event.currentTarget;
+  const panel = document.querySelector("#payment-options");
+  const opening = panel?.hidden ?? true;
+  if (panel) panel.hidden = !opening;
+  button.setAttribute("aria-expanded", String(opening));
+  const icon = button.querySelector(".pay-now-arrow");
+  if (icon) icon.textContent = opening ? "−" : "＋";
+});
+
+// Show one payment detail panel at a time.
+document.querySelector(".payment-choice-list")?.addEventListener("click", event => {
+  const button = event.target.closest("[data-payment-choice]");
+  if (!button) return;
+  const choice = button.dataset.paymentChoice;
+  const selectedPanel = document.querySelector('[data-payment-detail="' + choice + '"]');
+  const shouldOpen = selectedPanel?.hidden ?? true;
+  document.querySelectorAll("[data-payment-detail]").forEach(panel => { panel.hidden = true; });
+  document.querySelectorAll("[data-payment-choice]").forEach(option => {
+    option.setAttribute("aria-expanded", "false");
+    const icon = option.querySelector(".choice-chevron");
+    if (icon) icon.textContent = "＋";
+  });
+  if (selectedPanel && shouldOpen) {
+    selectedPanel.hidden = false;
+    button.setAttribute("aria-expanded", "true");
+    const icon = button.querySelector(".choice-chevron");
+    if (icon) icon.textContent = "−";
+  }
+});
+
+// Send payment proof to Divers for manual review via WhatsApp.
 document.querySelector("#send-payment-proof")?.addEventListener("click", () => {
   const field = document.querySelector("#payment-reference");
   const feedback = document.querySelector("#payment-proof-feedback");
@@ -616,13 +651,11 @@ document.querySelector("#send-payment-proof")?.addEventListener("click", () => {
   }
   const total = serviceCart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const order = serviceCart.length ? serviceCart.map(item => item.quantity + " × " + item.name).join(", ") : "Please help identify my payment";
-  const message = "Hello Divers Digital Solutions, I am submitting payment confirmation for manual verification.\n\nServices: " + order + "\nEstimated cart total: " + cartMoney(total) + "\n\nTransaction message / code:\n" + reference;
+  const message = "Hello Divers Digital Solutions, I am submitting payment confirmation for manual verification.\\n\\nServices: " + order + "\\nEstimated cart total: " + cartMoney(total) + "\\n\\nTransaction message / code:\\n" + reference;
   const url = "https://wa.me/254717745166?text=" + encodeURIComponent(message);
   window.open(url, "_blank", "noopener,noreferrer");
   if (feedback) feedback.textContent = "WhatsApp opened with your confirmation message. Review it and press Send there.";
 });
-renderCart();
-}
 function renderCart() {
   const list = document.querySelector("#cart-items");
   const totalNode = document.querySelector("#cart-total");
