@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 150" role="img" aria-labelledby="title desc">
+<title id="title">Divers Digital Solutions</title><desc id="desc">Blue geometric D mark with the Divers Digital Solutions wordmark.</desc>
+<defs><linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#16a8ef"/><stop offset="1" stop-color="#0644b8"/></linearGradient></defs>
+<g transform="translate(8 10)">
+<path d="M18 18h52c49 0 78 24 78 56s-29 56-78 56H18V18zm42 28v56h12c26 0 39-9 39-28S98 46 72 46H60z" fill="url(#blue)"/>
+<path d="M15 18L2 31v16l13-13zm0 34L2 65v16l13-13zm0 34L2 99v16l13-13z" fill="#16a8ef"/>
+<path d="M76 52l36 22-36 22z" fill="#fff"/>
+</g>
+<text x="180" y="72" font-family="Arial,sans-serif" font-size="49" font-weight="800" letter-spacing="1" fill="#10254d">DIVERS</text>
+<text x="182" y="108" font-family="Arial,sans-serif" font-size="24" font-weight="700" letter-spacing="1.5" fill="#0864ce">DIGITAL SOLUTIONS</text>
+<path d="M182 121h270" stroke="#16a8ef" stroke-width="2"/>
+<text x="182" y="143" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2" fill="#53627b">STRATEGY · CREATIVITY · VISIBILITY</text>
+</svg>
