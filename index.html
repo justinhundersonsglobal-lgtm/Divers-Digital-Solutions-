@@ -125,7 +125,17 @@
   <div class="section-head"><div><p class="eyebrow">DIVERS MANAGEMENT</p><h2>Admin <em>dashboard.</em></h2></div><p>Review client requests and keep booking progress up to date.</p></div>
   <div class="admin-summary" id="admin-summary"><p class="portal-empty">Loading overview…</p></div>
   <div class="admin-toolbar"><h3>All client bookings</h3><div class="admin-tools"><input id="admin-search" type="search" placeholder="Search bookings…" aria-label="Search bookings"><select id="admin-filter-status" aria-label="Filter by status"><option value="">All statuses</option><option value="received">New requests</option><option value="under_review">Under review</option><option value="quotation_sent">Quotation sent</option><option value="awaiting_deposit">Awaiting deposit</option><option value="confirmed">Confirmed</option><option value="in_progress">In progress</option><option value="awaiting_review">Awaiting review</option><option value="revision">Revision</option><option value="completed">Completed</option><option value="closed">Closed</option><option value="declined">Declined</option></select><button class="button light" id="admin-export" type="button">Export CSV ↓</button><button class="button primary" id="admin-refresh" type="button">Refresh ↻</button></div></div>
-  <div class="admin-bookings" id="admin-bookings"><p class="portal-empty">Loading bookings…</p></div>
+  <div class="project-admin-section">
+    <div class="section-head"><div><p class="eyebrow">DELIVERY CONTROL</p><h2>Project <em>progress.</em></h2></div><p>Create a project from a client booking and keep its progress visible in the client portal.</p></div>
+    <form id="admin-project-form" class="project-create-form">
+      <label>Client booking<select name="booking_id" id="admin-project-booking" required><option value="">Choose a booking</option></select></label>
+      <label>Project name<input name="project_name" required maxlength="120" placeholder="e.g. Website design and development"></label>
+      <label>Target completion date<input name="due_date" type="date"></label>
+      <button class="button primary" type="submit">Create project</button>
+      <p class="project-admin-feedback" id="admin-project-feedback" role="status"></p>
+    </form>
+    <div class="admin-project-list" id="admin-project-list"><p class="portal-empty">Loading projects…</p></div>
+  </div>
 </section>
 
 <section class="about section" id="about"><p class="eyebrow">ABOUT DIVERS</p><h2>We turn business goals<br>into <em>creative action.</em></h2><p>Divers brings digital strategy and media production together to help brands communicate clearly, connect with audiences and grow their visibility. We believe good work starts with listening, thoughtful planning and creative execution.</p></section>
