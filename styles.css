@@ -583,3 +583,23 @@ footer{background:#0b172b;color:#fff;padding:42px 9% 20px}.footer-top{display:fl
 .admin-message-thread{max-height:470px}
 .admin-message-layout .message-compose{margin:0;padding:18px;background:#fff;border:1px solid #e1e8f0;border-radius:12px}
 @media(max-width:720px){.message-centre,.admin-message-section{padding:14px}.admin-message-layout{grid-template-columns:1fr}.message-bubble{max-width:94%}.message-compose .button{width:100%}}
+
+/* Client document notification bell */
+.client-dashboard-head{align-items:flex-start;gap:20px}
+.client-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:16px;position:relative}
+.client-head-actions>p{max-width:280px;margin:0;text-align:right}
+.client-notification-wrap{position:relative;z-index:20}
+.client-notification-button{display:flex;align-items:center;gap:8px;border:1px solid #dce4ee;background:#fff;color:#142744;padding:11px 14px;font:700 12px "DM Sans",sans-serif;cursor:pointer;position:relative}
+.client-notification-button>span:first-child{font-size:20px;color:#0878df}
+.client-notification-count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:20px;background:#eab13a;color:#142744;font-size:10px;font-weight:900}
+.client-notification-panel{position:absolute;right:0;top:calc(100% + 10px);width:min(360px,calc(100vw - 36px));max-height:70vh;overflow:auto;background:#fff;border:1px solid #dce4ee;box-shadow:0 18px 45px rgba(16,30,56,.18);padding:16px}
+.client-notification-panel[hidden]{display:none}
+.client-notification-title{display:grid;gap:4px;padding-bottom:12px;border-bottom:2px solid #efb63d;margin-bottom:12px}
+.client-notification-title strong{font:800 14px Manrope;color:#142744}
+.client-notification-title span,.client-notification-item small{font-size:11px;color:#7a8798}
+.client-notification-items{display:grid;gap:10px}
+.client-notification-item{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid #edf0f4}
+.client-notification-item strong{font-size:12px;color:#142744}
+.client-notification-item>span{font-size:12px;font-weight:800;color:#0878df}
+.client-notification-item .button{font-size:11px;padding:9px 10px}
+@media(max-width:700px){.client-dashboard-head{display:flex;flex-direction:column;align-items:stretch}.client-head-actions{justify-content:space-between;align-items:center}.client-head-actions>p{text-align:left;font-size:11px}.client-notification-panel{right:0}}
