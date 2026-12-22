@@ -254,6 +254,9 @@ async function loadAdminDashboard(supabase) {
     invoiceBookingSelect.innerHTML = '<option value="">Choose a booking</option>' + rows.filter(item => !["closed","declined"].includes(item.status)).map(item => '<option value="' + escapeHtml(item.id) + '" data-client="' + escapeHtml(clientNames.get(item.client_id) || "Client") + '" data-service="' + escapeHtml(item.service_description || "Service booking") + '">' + escapeHtml((clientNames.get(item.client_id) || "Client") + " — " + (item.service_description || "Service booking") + " (#" + String(item.id).slice(0,8) + ")") + '</option>').join("");
     updateInvoicePreview();
   }
+  const messageBookingSelect = document.querySelector("#admin-message-booking");
+  if (messageBookingSelect) messageBookingSelect.innerHTML = '<option value="">Choose a client booking</option>' + rows.map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml((clientNames.get(item.client_id) || "Client") + " — " + (item.service_description || "Service booking") + " (#" + String(item.id).slice(0,8) + ")") + '</option>').join("");
+  await loadAdminMessages(supabase, rows, clientNames);
   await loadAdminReceiptControls(supabase, rows, clientNames);
   const projectList = document.querySelector("#admin-project-list");
   const projectResult = await supabase.from("projects").select("*").order("created_at", { ascending: false });
@@ -459,6 +462,68 @@ document.querySelector("#admin-payment-form")?.addEventListener("submit",async e
   }catch(error){feedback.textContent="Could not issue receipt: "+(error.message||"Check receipt database setup and permissions.");}finally{button.disabled=false;}
 });
 document.querySelector("#admin-receipt-list")?.addEventListener("click",event=>{const button=event.target.closest(".admin-print-receipt");if(!button)return;try{printReceiptDocument(JSON.parse(decodeURIComponent(button.dataset.receipt)));}catch{alert("Could not open receipt. Refresh and try again.");}});
+
+
+async function loadClientMessages(supabase, user) {
+  const thread = document.querySelector("#client-message-thread");
+  if (!thread) return;
+  const { data, error } = await supabase.from("messages").select("*").eq("client_id", user.id).order("created_at", { ascending: true }).limit(100);
+  if (error) { thread.innerHTML = '<p class="portal-empty">Could not load messages: ' + escapeHtml(error.message) + '</p>'; return; }
+  const rows = data || [];
+  thread.innerHTML = rows.length ? rows.map(message => '<article class="message-bubble ' + (message.sender_id === user.id ? "from-client" : "from-admin") + '"><strong>' + (message.sender_id === user.id ? "You" : "Divers support") + '</strong><p>' + escapeHtml(message.message) + '</p><small>' + dateText(message.created_at) + (message.is_read ? " · Read" : "") + '</small></article>').join("") : '<p class="portal-empty">No messages yet. Send a message and the Divers team will reply here.</p>';
+  thread.scrollTop = thread.scrollHeight;
+  const unread = rows.filter(message => message.sender_id !== user.id && !message.is_read).map(message => message.id);
+  if (unread.length) await supabase.from("messages").update({ is_read: true }).in("id", unread);
+}
+async function loadAdminMessages(supabase, bookings = [], clientNames = new Map()) {
+  const thread = document.querySelector("#admin-message-thread");
+  if (!thread) return;
+  const { data, error } = await supabase.from("messages").select("*").order("created_at", { ascending: false }).limit(100);
+  if (error) { thread.innerHTML = '<p class="portal-empty">Could not load messages: ' + escapeHtml(error.message) + '</p>'; return; }
+  const rows = (data || []).reverse();
+  thread.innerHTML = rows.length ? rows.map(message => '<article class="message-bubble ' + (message.sender_id === currentUser?.id ? "from-admin" : "from-client") + '"><strong>' + escapeHtml(clientNames.get(message.client_id) || "Client") + (message.sender_id === currentUser?.id ? " · Divers" : " · Client") + '</strong><p>' + escapeHtml(message.message) + '</p><small>' + dateText(message.created_at) + (message.is_read ? " · Read" : " · New") + '</small></article>').join("") : '<p class="portal-empty">No client messages yet.</p>';
+  thread.scrollTop = thread.scrollHeight;
+  const unread = rows.filter(message => message.sender_id !== currentUser?.id && !message.is_read).map(message => message.id);
+  if (unread.length) await supabase.from("messages").update({ is_read: true }).in("id", unread);
+}
+document.querySelector("#client-message-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget, feedback = document.querySelector("#client-message-feedback"), button = form.querySelector("button[type=submit]");
+  const message = String(new FormData(form).get("message") || "").trim();
+  if (!message || !currentUser) return;
+  button.disabled = true; feedback.textContent = "Sending…";
+  try {
+    const supabase = await getSupabase();
+    const { error } = await supabase.from("messages").insert({ client_id: currentUser.id, sender_id: currentUser.id, message });
+    if (error) throw error;
+    form.reset(); feedback.textContent = "Message sent to Divers.";
+    await loadClientMessages(supabase, currentUser);
+  } catch (error) { feedback.textContent = "Could not send message: " + error.message; }
+  finally { button.disabled = false; }
+});
+document.querySelector("#admin-message-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget, feedback = document.querySelector("#admin-message-feedback"), button = form.querySelector("button[type=submit]");
+  const data = Object.fromEntries(new FormData(form).entries());
+  const booking = clientBookings.find(item => item.id === data.booking_id);
+  // Admin booking data is loaded separately; resolve the selected booking from its ID.
+  button.disabled = true; feedback.textContent = "Sending reply…";
+  try {
+    const supabase = await getSupabase();
+    const { data: bookingRow, error: bookingError } = await supabase.from("bookings").select("id,client_id").eq("id", data.booking_id).single();
+    if (bookingError) throw bookingError;
+    const message = String(data.message || "").trim();
+    if (!message) throw new Error("Write a message first.");
+    const { error } = await supabase.from("messages").insert({ client_id: bookingRow.client_id, sender_id: currentUser.id, message });
+    if (error) throw error;
+    form.elements.message.value = ""; feedback.textContent = "Reply sent to the client.";
+    await loadAdminMessages(supabase);
+  } catch (error) { feedback.textContent = "Could not send reply: " + error.message; }
+  finally { button.disabled = false; }
+});
+document.querySelector("#admin-refresh")?.addEventListener("click", async () => {
+  if (currentRole === "admin") await loadAdminDashboard(await getSupabase());
+});
 
 // Admin project creation and progress updates.
 document.querySelector("#admin-project-form")?.addEventListener("submit", async event => {
@@ -687,6 +752,7 @@ async function loadClientDashboard(supabase, user) {
     item => '<div class="portal-item"><strong>' + escapeHtml(item.title) + '</strong><small>' + escapeHtml(item.message) + '</small><small>' + dateText(item.created_at) + (item.is_read ? " · Read" : " · New") + '</small></div>'
   );
 
+  await loadClientMessages(supabase, user);
   const projectSelect = document.querySelector("#revision-project");
   if (projectSelect) projectSelect.innerHTML = '<option value="">Choose a project</option>' + clientProjects.map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.project_name || "Project") + '</option>').join("");
   const bookingSelect = document.querySelector("#review-booking");
