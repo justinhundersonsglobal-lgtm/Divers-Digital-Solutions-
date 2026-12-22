@@ -384,8 +384,9 @@ function printInvoiceDocument(invoice) {
   </style></head><body><main class="sheet"><div class="top"><div class="brand">DIVERS<small>DIGITAL SOLUTIONS</small></div><div style="text-align:right"><strong>INVOICE</strong><div class="muted">${safe(invoice.number)}</div></div></div>
   <h1>Invoice</h1><p class="muted">Prepared by Divers Digital Solutions · Strategy · Creativity · Visibility</p>
   <div class="details"><strong>Invoice number:</strong> ${safe(invoice.number)}<br><strong>Client:</strong> ${safe(invoice.client || "Client")}<br><strong>Email:</strong> ${safe(invoice.email || "—")}<br><strong>Phone:</strong> ${safe(invoice.phone || "—")}<br><strong>Booking reference:</strong> ${safe(invoice.booking)}<br><strong>Issue date:</strong> ${safe(invoice.issued)}<br><strong>Due date:</strong> ${safe(invoice.due)}</div>
-  <table><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody><tr><td>Agreed services (see booking details)</td><td style="text-align:right">${safe(invoice.amount)}</td></tr></tbody></table>
-  <div class="total">Total due: ${safe(invoice.amount)}</div><div class="details"><strong>Payment options:</strong><br>M-PESA Send Money: 0717 745 166<br>M-PESA Till: 3627621<br>Equity Paybill: 247247 · Account: 0480185647903<br>Enquiries: justinhundersonsglobal@gmail.com</div><div class="foot">Payment is subject to the agreed quotation and booking terms. This document is an invoice, not proof of payment. A receipt is issued only after payment has been confirmed.</div></main><script>window.onload=()=>window.print();</script></body></html>`);
+  <table><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody><tr><td>${safe(invoice.description || "Agreed services")}${invoice.isDeposit ? "<br><small>50% startup deposit to commence monthly service</small>" : ""}</td><td style="text-align:right">${safe(invoice.amount)}</td></tr></tbody></table>
+  ${invoice.isDeposit ? '<div class="details"><strong>Monthly package fee:</strong> ' + safe(invoice.fullAmount) + '<br><strong>Startup deposit (50%):</strong> ' + safe(invoice.amount) + '<br><strong>Remaining balance:</strong> ' + safe((Number(String(invoice.fullAmount).replace(/,/g,"")) - Number(String(invoice.amount).replace(/[^0-9.]/g,""))).toLocaleString("en-KE",{style:"currency",currency:"KES"})) + '</div>' : ""}
+  <div class="total">Total due now: ${safe(invoice.amount)}</div><div class="details"><strong>Payment options:</strong><br>M-PESA Send Money: 0717 745 166<br>M-PESA Till: 3627621<br>Equity Paybill: 247247 · Account: 0480185647903<br>Enquiries: justinhundersonsglobal@gmail.com</div><div class="foot">Payment is subject to the agreed quotation and booking terms. This document is an invoice, not proof of payment. A receipt is issued only after payment has been confirmed.</div></main><script>window.onload=()=>window.print();</script></body></html>`);
   popup.document.close();
 }
 
@@ -708,7 +709,7 @@ async function loadClientDashboard(supabase, user) {
     "portal-invoices",
     "invoices",
     bookingIds.length ? supabase.from("invoices").select("*").in("booking_id", bookingIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
-    item => { const payload = encodeURIComponent(JSON.stringify({ number: item.invoice_number || "Invoice", amount: money(item.amount), booking: String(item.booking_id || "").slice(0,8), issued: dateText(item.created_at), due: dateText(item.due_date) })); return '<div class="portal-item"><strong>' + escapeHtml(item.invoice_number || "Invoice") + '</strong><span>' + money(item.amount) + '</span><small>Status: ' + escapeHtml(item.status || "Pending") + ' · Due: ' + dateText(item.due_date) + '</small><button type="button" class="button light invoice-print-button" data-print-invoice="' + payload + '">Open / save PDF</button></div>'; }
+    item => { const booking = clientBookings.find(row => row.id === item.booking_id) || {}; const payload = encodeURIComponent(JSON.stringify({ number: item.invoice_number || "Invoice", amount: money(item.amount), description: booking.service_description || "Agreed services", booking: String(item.booking_id || "").slice(0,8), issued: dateText(item.created_at), due: dateText(item.due_date), isDeposit: /Social Media Management/i.test(booking.service_description || ""), fullAmount: (booking.service_description || "").match(/KSh\\s*([\\d,]+)/i)?.[1] || "" })); return '<div class="portal-item"><strong>' + escapeHtml(item.invoice_number || "Invoice") + '</strong><span>' + money(item.amount) + '</span><small>Status: ' + escapeHtml(item.status || "Pending") + ' · Due: ' + dateText(item.due_date) + '</small><button type="button" class="button light invoice-print-button" data-print-invoice="' + payload + '">Download / Print PDF</button></div>'; }
   ) || [];
 
   const invoiceIds = invoices.map(item => item.id);
@@ -796,7 +797,41 @@ bookingForm?.addEventListener("submit", async event => {
     }).select("id").single();
     if (error) throw error;
     latestBookingReference = createdBooking?.id || "";
-    result.textContent = "Your booking has been received. Divers will confirm the quotation and deposit amount. You can review payment methods below, but please wait for the confirmed amount before paying.";
+
+    // Fixed-price Social Media Management bookings receive an instant quotation
+    // for the full monthly fee and a separate invoice for the 50% startup deposit.
+    const socialPackage = data.service.match(/Social Media Management\s*[—-]\s*(Starter|Professional|Premium).*?KSh\s*([\d,]+)/i);
+    if (socialPackage) {
+      const packageName = socialPackage[1];
+      const monthlyFee = Number(socialPackage[2].replace(/,/g, ""));
+      const deposit = Math.round(monthlyFee * 0.5 * 100) / 100;
+      const quoteNumber = makeDocumentNumber("DVS-QT");
+      const invoiceNumber = makeDocumentNumber("DVS-INV");
+      const dueDate = new Date();
+      dueDate.setDate(dueDate.getDate() + 7);
+      const dueDateText = dueDate.toISOString().slice(0, 10);
+      const quoteResult = await supabase.from("quotations").insert({
+        booking_id: createdBooking.id,
+        quote_number: quoteNumber,
+        total: monthlyFee,
+        status: "Sent",
+        valid_until: dueDateText
+      });
+      if (quoteResult.error) throw new Error("Your booking was saved, but the quotation could not be generated: " + quoteResult.error.message);
+      const invoiceResult = await supabase.from("invoices").insert({
+        booking_id: createdBooking.id,
+        invoice_number: invoiceNumber,
+        amount: deposit,
+        due_date: dueDateText,
+        status: "Pending"
+      });
+      if (invoiceResult.error) throw new Error("Your booking and quotation were saved, but the deposit invoice could not be generated: " + invoiceResult.error.message);
+      const statusResult = await supabase.from("bookings").update({ status: "awaiting_deposit" }).eq("id", createdBooking.id);
+      if (statusResult.error) console.warn("Booking status update:", statusResult.error.message);
+      result.textContent = "Booking received successfully. Your " + packageName + " quotation (" + money(monthlyFee) + ") and 50% startup deposit invoice (" + money(deposit) + ") have been generated and added to your client dashboard. Download both under My account → Quotations and Invoices. The remaining " + money(monthlyFee - deposit) + " is payable later as agreed.";
+    } else {
+      result.textContent = "Your booking has been received. Divers will review your request and prepare the quotation and invoice.";
+    }
     bookingForm.reset();
     await refreshAuthState(user);
     const paymentPanel = document.querySelector("#payment-options");
