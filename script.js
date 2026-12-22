@@ -604,7 +604,24 @@ function cartMoney(value) {
 }
 function saveCart() {
   localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(serviceCart));
-  renderCart();
+  // Send payment proof to Divers for manual review via WhatsApp.
+document.querySelector("#send-payment-proof")?.addEventListener("click", () => {
+  const field = document.querySelector("#payment-reference");
+  const feedback = document.querySelector("#payment-proof-feedback");
+  const reference = field?.value.trim();
+  if (!reference) {
+    if (feedback) feedback.textContent = "Paste your transaction message or code first.";
+    field?.focus();
+    return;
+  }
+  const total = serviceCart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const order = serviceCart.length ? serviceCart.map(item => item.quantity + " × " + item.name).join(", ") : "Please help identify my payment";
+  const message = "Hello Divers Digital Solutions, I am submitting payment confirmation for manual verification.\n\nServices: " + order + "\nEstimated cart total: " + cartMoney(total) + "\n\nTransaction message / code:\n" + reference;
+  const url = "https://wa.me/254717745166?text=" + encodeURIComponent(message);
+  window.open(url, "_blank", "noopener,noreferrer");
+  if (feedback) feedback.textContent = "WhatsApp opened with your confirmation message. Review it and press Send there.";
+});
+renderCart();
 }
 function renderCart() {
   const list = document.querySelector("#cart-items");
