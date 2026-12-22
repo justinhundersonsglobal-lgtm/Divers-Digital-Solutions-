@@ -243,6 +243,8 @@ async function loadAdminDashboard(supabase) {
   filterAdminBookings();
   const bookingSelect = document.querySelector("#admin-project-booking");
   if (bookingSelect) bookingSelect.innerHTML = '<option value="">Choose a booking</option>' + rows.filter(item => !["closed","declined"].includes(item.status)).map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml((clientNames.get(item.client_id) || "Client") + " — " + (item.service_description || "Service booking") + " (#" + String(item.id).slice(0,8) + ")") + '</option>').join("");
+  const invoiceBookingSelect = document.querySelector("#admin-invoice-booking");
+  if (invoiceBookingSelect) invoiceBookingSelect.innerHTML = '<option value="">Choose a booking</option>' + rows.filter(item => !["closed","declined"].includes(item.status)).map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml((clientNames.get(item.client_id) || "Client") + " — " + (item.service_description || "Service booking") + " (#" + String(item.id).slice(0,8) + ")") + '</option>').join("");
   const projectList = document.querySelector("#admin-project-list");
   const projectResult = await supabase.from("projects").select("*").order("created_at", { ascending: false });
   if (projectList) {
@@ -264,6 +266,65 @@ function filterAdminBookings() {
     card.hidden = !(matchesText && matchesStatus);
   });
 }
+
+// Admin invoice creation. Client-side PDF output uses the browser print dialog.
+document.querySelector("#admin-invoice-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const feedback = document.querySelector("#admin-invoice-feedback");
+  const data = Object.fromEntries(new FormData(form).entries());
+  const submit = form.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  feedback.textContent = "Creating invoice…";
+  try {
+    const supabase = await getSupabase();
+    const { data: booking, error: bookingError } = await supabase.from("bookings")
+      .select("id,client_id").eq("id", data.booking_id).single();
+    if (bookingError) throw bookingError;
+    const { error } = await supabase.from("invoices").insert({
+      booking_id: booking.id,
+      invoice_number: data.invoice_number.trim(),
+      amount: Number(data.amount),
+      due_date: data.due_date || null,
+      status: "Pending"
+    });
+    if (error) throw error;
+    feedback.textContent = "Invoice created. It will appear in the client's dashboard.";
+    form.reset();
+  } catch (error) {
+    feedback.textContent = "Could not create invoice: " + (error.message || "Check invoice table permissions and fields.");
+  } finally { submit.disabled = false; }
+});
+
+function printInvoiceDocument(invoice) {
+  const popup = window.open("", "_blank", "width=820,height=900");
+  if (!popup) { alert("Allow pop-ups to open the printable invoice."); return; }
+  const safe = value => escapeHtml(value);
+  popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safe(invoice.number)} — Divers Digital Solutions</title><style>
+  body{font:15px Arial,sans-serif;color:#172b49;margin:0;padding:42px;background:#f3f6fa}
+  .sheet{max-width:720px;margin:auto;background:#fff;padding:48px;border:1px solid #e1e7ef}
+  .brand{font-size:24px;font-weight:800;letter-spacing:2px;color:#142744}.brand small{display:block;font-size:11px;letter-spacing:3px;color:#0878df;margin-top:5px}
+  .top{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #efb63d;padding-bottom:24px}
+  h1{font-size:32px;margin:34px 0 8px}.muted{color:#6b7789;font-size:13px}
+  .details{margin:28px 0;padding:18px;background:#f5f8fc;line-height:1.9}
+  table{width:100%;border-collapse:collapse;margin-top:25px}th,td{text-align:left;padding:16px;border-bottom:1px solid #e5eaf0}th{background:#f5f8fc}
+  .total{text-align:right;font-size:22px;font-weight:800;margin-top:25px}.foot{margin-top:55px;border-top:1px solid #e5eaf0;padding-top:18px;color:#6b7789;font-size:12px}
+  @media print{body{background:#fff;padding:0}.sheet{border:0;padding:24px}}
+  </style></head><body><main class="sheet"><div class="top"><div class="brand">DIVERS<small>DIGITAL SOLUTIONS</small></div><div style="text-align:right"><strong>INVOICE</strong><div class="muted">${safe(invoice.number)}</div></div></div>
+  <h1>Invoice</h1><p class="muted">Prepared by Divers Digital Solutions · Strategy · Creativity · Visibility</p>
+  <div class="details"><strong>Invoice number:</strong> ${safe(invoice.number)}<br><strong>Booking reference:</strong> ${safe(invoice.booking)}<br><strong>Issue date:</strong> ${safe(invoice.issued)}<br><strong>Due date:</strong> ${safe(invoice.due)}</div>
+  <table><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody><tr><td>Agreed services (see booking details)</td><td style="text-align:right">${safe(invoice.amount)}</td></tr></tbody></table>
+  <div class="total">Total: ${safe(invoice.amount)}</div><div class="foot">Payment is subject to the agreed quotation and booking terms. This document is an invoice, not proof of payment. Contact Divers Digital Solutions for payment confirmation.</div></main><script>window.onload=()=>window.print();</script></body></html>`);
+  popup.document.close();
+}
+
+document.querySelector("#portal-invoices")?.addEventListener("click", event => {
+  const button = event.target.closest("[data-print-invoice]");
+  if (!button) return;
+  try { printInvoiceDocument(JSON.parse(decodeURIComponent(button.dataset.printInvoice))); }
+  catch { alert("This invoice could not be opened. Refresh the dashboard and try again."); }
+});
+
 // Admin project creation and progress updates.
 document.querySelector("#admin-project-form")?.addEventListener("submit", async event => {
   event.preventDefault();
@@ -414,7 +475,7 @@ async function loadClientDashboard(supabase, user) {
     "portal-invoices",
     "invoices",
     bookingIds.length ? supabase.from("invoices").select("*").in("booking_id", bookingIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
-    item => '<div class="portal-item"><strong>' + escapeHtml(item.invoice_number || "Invoice") + '</strong><span>' + money(item.amount) + '</span><small>Status: ' + escapeHtml(item.status || "Pending") + ' · Due: ' + dateText(item.due_date) + '</small></div>'
+    item => { const payload = encodeURIComponent(JSON.stringify({ number: item.invoice_number || "Invoice", amount: money(item.amount), booking: String(item.booking_id || "").slice(0,8), issued: dateText(item.created_at), due: dateText(item.due_date) })); return '<div class="portal-item"><strong>' + escapeHtml(item.invoice_number || "Invoice") + '</strong><span>' + money(item.amount) + '</span><small>Status: ' + escapeHtml(item.status || "Pending") + ' · Due: ' + dateText(item.due_date) + '</small><button type="button" class="button light invoice-print-button" data-print-invoice="' + payload + '">Open / save PDF</button></div>'; }
   ) || [];
 
   const invoiceIds = invoices.map(item => item.id);
