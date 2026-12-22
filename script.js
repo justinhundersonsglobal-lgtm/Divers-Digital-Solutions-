@@ -77,6 +77,10 @@ function hideAuth() {
   modal?.classList.remove("open");
   modal?.setAttribute("aria-hidden", "true");
 }
+
+// Show the sign-in / account creation welcome panel immediately on arrival.
+// Visitors can close it and continue exploring the public landing page.
+showAuth();
 document.querySelector("#bottom-account")?.addEventListener("click", () => openAuth?.click());
 openAuth?.addEventListener("click", () => {
   if (!currentUser) return showAuth();
