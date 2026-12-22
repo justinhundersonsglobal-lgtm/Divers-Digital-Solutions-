@@ -21,6 +21,9 @@ declare
     'reviews'
   ];
 begin
+  -- Permit authenticated inserts that rely on identity/serial sequences.
+  grant usage, select on all sequences in schema public to authenticated;
+
   foreach tbl in array tables loop
     if to_regclass(format('public.%I', tbl)) is not null then
       -- Ensure the Supabase authenticated role has SQL privileges.
