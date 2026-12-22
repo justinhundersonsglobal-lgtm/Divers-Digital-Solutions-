@@ -248,6 +248,7 @@ async function loadAdminDashboard(supabase) {
     invoiceBookingSelect.innerHTML = '<option value="">Choose a booking</option>' + rows.filter(item => !["closed","declined"].includes(item.status)).map(item => '<option value="' + escapeHtml(item.id) + '" data-client="' + escapeHtml(clientNames.get(item.client_id) || "Client") + '" data-service="' + escapeHtml(item.service_description || "Service booking") + '">' + escapeHtml((clientNames.get(item.client_id) || "Client") + " — " + (item.service_description || "Service booking") + " (#" + String(item.id).slice(0,8) + ")") + '</option>').join("");
     updateInvoicePreview();
   }
+  await loadAdminReceiptControls(supabase, rows, clientNames);
   const projectList = document.querySelector("#admin-project-list");
   const projectResult = await supabase.from("projects").select("*").order("created_at", { ascending: false });
   if (projectList) {
@@ -350,6 +351,39 @@ document.querySelector("#portal-invoices")?.addEventListener("click", event => {
   try { printInvoiceDocument(JSON.parse(decodeURIComponent(button.dataset.printInvoice))); }
   catch { alert("This invoice could not be opened. Refresh the dashboard and try again."); }
 });
+
+
+// Admin payment register and receipt generation.
+async function loadAdminReceiptControls(supabase, bookings = [], clientNames = new Map()) {
+  const select=document.querySelector("#admin-payment-invoice"), list=document.querySelector("#admin-receipt-list");
+  const {data:invoices,error:ie}=await supabase.from("invoices").select("id,invoice_number,amount,booking_id,status,created_at").order("created_at",{ascending:false});
+  if(ie){if(list)list.textContent="Could not load invoices: "+ie.message;return;}
+  const {data:payments,error:pe}=await supabase.from("payments").select("id,invoice_id,amount,receipt_number,payment_method,transaction_reference,paid_at,created_at").order("created_at",{ascending:false});
+  if(pe){if(list)list.textContent="Could not load receipts. Apply supabase/receipts-migration.sql first: "+pe.message;return;}
+  const paid=new Map();(payments||[]).forEach(p=>paid.set(p.invoice_id,(paid.get(p.invoice_id)||0)+Number(p.amount||0)));
+  const bookingMap=new Map(bookings.map(b=>[b.id,b]));
+  if(select){const open=(invoices||[]).filter(i=>Number(i.amount)>(paid.get(i.id)||0));select.innerHTML='<option value="">Choose an invoice</option>'+open.map(i=>{const b=bookingMap.get(i.booking_id),name=b?(clientNames.get(b.client_id)||"Client"):"Client",balance=Number(i.amount)-(paid.get(i.id)||0);return '<option value="'+escapeHtml(i.id)+'">'+escapeHtml((i.invoice_number||"Invoice")+" — "+name+" — balance "+money(balance))+'</option>';}).join("");}
+  if(list){const byId=new Map((invoices||[]).map(i=>[i.id,i]));list.innerHTML=(payments||[]).length?(payments||[]).map(p=>{const i=byId.get(p.invoice_id),balance=Math.max(0,Number(i?.amount||0)-(paid.get(p.invoice_id)||0)),payload=encodeURIComponent(JSON.stringify({receipt:p.receipt_number,invoice:i?.invoice_number,amount:money(p.amount),method:p.payment_method,reference:p.transaction_reference,date:dateText(p.paid_at||p.created_at),balance,client:"Client",booking:String(i?.booking_id||"").slice(0,8)}));return '<article class="admin-receipt-item"><div><strong>'+escapeHtml(p.receipt_number||"Receipt pending")+'</strong><small>'+escapeHtml(i?.invoice_number||"Invoice")+' · '+money(p.amount)+'</small><small>'+escapeHtml(p.payment_method||"Method not recorded")+' · '+dateText(p.paid_at||p.created_at)+'</small><small>Ref: '+escapeHtml(p.transaction_reference||"Not recorded")+'</small></div><button type="button" class="button light admin-print-receipt" data-receipt="'+payload+'">Open receipt / PDF</button></article>';}).join(""):'<p class="portal-empty">No confirmed payments or receipts yet.</p>';}
+}
+function printReceiptDocument(r){
+  const w=window.open("","_blank","width=820,height=900");if(!w){alert("Allow pop-ups to open the receipt.");return;}
+  const s=v=>escapeHtml(v||"—");
+  const html=['<!doctype html><html><head><meta charset="utf-8"><title>',s(r.receipt),' — Divers Digital Solutions</title><style>body{font:15px Arial;color:#172b49;margin:0;padding:42px;background:#f3f6fa}.sheet{max-width:720px;margin:auto;background:#fff;padding:48px;border:1px solid #e1e7ef}.top{display:flex;justify-content:space-between;border-bottom:3px solid #efb63d;padding-bottom:24px}.brand{font-size:24px;font-weight:800;color:#142744}.brand small{display:block;font-size:11px;color:#0878df;margin-top:5px}h1{font-size:32px;margin:34px 0 8px}.muted{color:#6b7789;font-size:13px}.details{margin:28px 0;padding:18px;background:#f5f8fc;line-height:2}.total{text-align:right;font-size:24px;font-weight:800;margin-top:25px}.foot{margin-top:55px;border-top:1px solid #e5eaf0;padding-top:18px;color:#6b7789;font-size:12px}@media print{body{background:#fff;padding:0}.sheet{border:0;padding:24px}}</style></head><body><main class="sheet"><div class="top"><div class="brand">DIVERS<small>DIGITAL SOLUTIONS</small></div><div><strong>OFFICIAL RECEIPT</strong><div class="muted">',s(r.receipt),'</div></div></div><h1>Payment received</h1><p class="muted">Divers Digital Solutions · Strategy · Creativity · Visibility</p><div class="details"><strong>Receipt number:</strong> ',s(r.receipt),'<br><strong>Client:</strong> ',s(r.client),'<br><strong>Invoice:</strong> ',s(r.invoice),'<br><strong>Booking reference:</strong> ',s(r.booking),'<br><strong>Payment date:</strong> ',s(r.date),'<br><strong>Payment method:</strong> ',s(r.method),'<br><strong>Transaction reference:</strong> ',s(r.reference),'</div><div class="total">Amount received: ',s(r.amount),'</div><div class="details"><strong>Outstanding invoice balance:</strong> ',s(money(r.balance)),'</div><div class="foot">This receipt confirms only the payment amount shown above. For enquiries: justinhundersonsglobal@gmail.com</div></main><script>window.onload=()=>window.print();</script></body></html>'].join("");
+  w.document.write(html);w.document.close();
+}
+document.querySelector("#admin-payment-form")?.addEventListener("submit",async event=>{
+  event.preventDefault();const form=event.currentTarget,feedback=document.querySelector("#admin-payment-feedback"),data=Object.fromEntries(new FormData(form).entries()),button=form.querySelector('button[type="submit"]');button.disabled=true;feedback.textContent="Recording confirmed payment…";
+  try{
+    const supabase=await getSupabase(),{data:invoice,error:invoiceError}=await supabase.from("invoices").select("id,invoice_number,amount,booking_id").eq("id",data.invoice_id).single();if(invoiceError)throw invoiceError;
+    const {data:prior,error:priorError}=await supabase.from("payments").select("amount").eq("invoice_id",invoice.id);if(priorError)throw priorError;
+    const paidBefore=(prior||[]).reduce((sum,p)=>sum+Number(p.amount||0),0),remaining=Number(invoice.amount)-paidBefore,amount=Number(data.amount);if(!Number.isFinite(amount)||amount<=0||amount>remaining+0.00001)throw new Error("Enter an amount no more than the outstanding balance of "+money(remaining)+".");
+    const receipt="DVS-R-"+new Date().getFullYear()+"-"+Date.now().toString().slice(-7);
+    const {error:insertError}=await supabase.from("payments").insert({invoice_id:invoice.id,amount,receipt_number:receipt,payment_method:data.payment_method,transaction_reference:data.transaction_reference.trim(),paid_at:data.paid_at,status:"confirmed"});if(insertError)throw insertError;
+    const total=paidBefore+amount,status=total>=Number(invoice.amount)-0.00001?"Paid":"Partially Paid";const {error:updateError}=await supabase.from("invoices").update({status}).eq("id",invoice.id);if(updateError)throw new Error("Payment saved but invoice status needs reconciliation: "+updateError.message);
+    feedback.textContent="Payment recorded. Receipt "+receipt+" issued. Balance: "+money(Number(invoice.amount)-total)+".";form.reset();await loadAdminDashboard(supabase);
+  }catch(error){feedback.textContent="Could not issue receipt: "+(error.message||"Check receipt database setup and permissions.");}finally{button.disabled=false;}
+});
+document.querySelector("#admin-receipt-list")?.addEventListener("click",event=>{const button=event.target.closest(".admin-print-receipt");if(!button)return;try{printReceiptDocument(JSON.parse(decodeURIComponent(button.dataset.receipt)));}catch{alert("Could not open receipt. Refresh and try again.");}});
 
 // Admin project creation and progress updates.
 document.querySelector("#admin-project-form")?.addEventListener("submit", async event => {
