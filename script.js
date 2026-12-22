@@ -244,7 +244,10 @@ async function loadAdminDashboard(supabase) {
   const bookingSelect = document.querySelector("#admin-project-booking");
   if (bookingSelect) bookingSelect.innerHTML = '<option value="">Choose a booking</option>' + rows.filter(item => !["closed","declined"].includes(item.status)).map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml((clientNames.get(item.client_id) || "Client") + " — " + (item.service_description || "Service booking") + " (#" + String(item.id).slice(0,8) + ")") + '</option>').join("");
   const invoiceBookingSelect = document.querySelector("#admin-invoice-booking");
-  if (invoiceBookingSelect) invoiceBookingSelect.innerHTML = '<option value="">Choose a booking</option>' + rows.filter(item => !["closed","declined"].includes(item.status)).map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml((clientNames.get(item.client_id) || "Client") + " — " + (item.service_description || "Service booking") + " (#" + String(item.id).slice(0,8) + ")") + '</option>').join("");
+  if (invoiceBookingSelect) {
+    invoiceBookingSelect.innerHTML = '<option value="">Choose a booking</option>' + rows.filter(item => !["closed","declined"].includes(item.status)).map(item => '<option value="' + escapeHtml(item.id) + '" data-client="' + escapeHtml(clientNames.get(item.client_id) || "Client") + '" data-service="' + escapeHtml(item.service_description || "Service booking") + '">' + escapeHtml((clientNames.get(item.client_id) || "Client") + " — " + (item.service_description || "Service booking") + " (#" + String(item.id).slice(0,8) + ")") + '</option>').join("");
+    updateInvoicePreview();
+  }
   const projectList = document.querySelector("#admin-project-list");
   const projectResult = await supabase.from("projects").select("*").order("created_at", { ascending: false });
   if (projectList) {
@@ -266,6 +269,29 @@ function filterAdminBookings() {
     card.hidden = !(matchesText && matchesStatus);
   });
 }
+
+// Keep the admin invoice preview synchronized with the form.
+function updateInvoicePreview() {
+  const form = document.querySelector("#admin-invoice-form");
+  if (!form) return;
+  const selected = form.querySelector("#admin-invoice-booking")?.selectedOptions?.[0];
+  const value = name => form.elements.namedItem(name)?.value || "";
+  const set = (id, text) => { const node = document.querySelector(id); if (node) node.textContent = text; };
+  const amount = Number(value("amount") || 0);
+  const formatted = new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES" }).format(amount);
+  set("#preview-invoice-number", value("invoice_number").trim() || "Invoice number");
+  set("#preview-client", selected?.dataset.client || "Select a client booking");
+  set("#preview-service", selected?.dataset.service || "Service description will appear here");
+  set("#preview-description", selected?.dataset.service || "Agreed services");
+  set("#preview-booking", selected?.value ? selected.value.slice(0,8) : "—");
+  set("#preview-issued", new Date().toLocaleDateString("en-KE"));
+  set("#preview-due", value("due_date") ? new Date(value("due_date") + "T00:00:00").toLocaleDateString("en-KE") : "Not set");
+  set("#preview-amount", formatted);
+  set("#preview-total", formatted);
+}
+document.querySelector("#admin-invoice-form")?.addEventListener("input", updateInvoicePreview);
+document.querySelector("#admin-invoice-form")?.addEventListener("change", updateInvoicePreview);
+updateInvoicePreview();
 
 // Admin invoice creation. Client-side PDF output uses the browser print dialog.
 document.querySelector("#admin-invoice-form")?.addEventListener("submit", async event => {
@@ -314,7 +340,7 @@ function printInvoiceDocument(invoice) {
   <h1>Invoice</h1><p class="muted">Prepared by Divers Digital Solutions · Strategy · Creativity · Visibility</p>
   <div class="details"><strong>Invoice number:</strong> ${safe(invoice.number)}<br><strong>Booking reference:</strong> ${safe(invoice.booking)}<br><strong>Issue date:</strong> ${safe(invoice.issued)}<br><strong>Due date:</strong> ${safe(invoice.due)}</div>
   <table><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody><tr><td>Agreed services (see booking details)</td><td style="text-align:right">${safe(invoice.amount)}</td></tr></tbody></table>
-  <div class="total">Total: ${safe(invoice.amount)}</div><div class="foot">Payment is subject to the agreed quotation and booking terms. This document is an invoice, not proof of payment. Contact Divers Digital Solutions for payment confirmation.</div></main><script>window.onload=()=>window.print();</script></body></html>`);
+  <div class="total">Total due: ${safe(invoice.amount)}</div><div class="details"><strong>Payment options:</strong><br>M-PESA Send Money: 0717 745 166<br>M-PESA Till: 3627621<br>Equity Paybill: 247247 · Account: 0480185647903<br>Enquiries: justinhundersonsglobal@gmail.com</div><div class="foot">Payment is subject to the agreed quotation and booking terms. This document is an invoice, not proof of payment. A receipt is issued only after payment has been confirmed.</div></main><script>window.onload=()=>window.print();</script></body></html>`);
   popup.document.close();
 }
 
