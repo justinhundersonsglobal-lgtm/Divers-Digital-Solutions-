@@ -77,6 +77,7 @@ function hideAuth() {
   modal?.classList.remove("open");
   modal?.setAttribute("aria-hidden", "true");
 }
+document.querySelector("#bottom-account")?.addEventListener("click", () => openAuth?.click());
 openAuth?.addEventListener("click", () => {
   if (!currentUser) return showAuth();
   const target = currentRole === "admin"
