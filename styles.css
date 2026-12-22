@@ -656,6 +656,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 body.app-shell .topbar nav,body.app-shell .topbar .menu-toggle{display:none!important}
 body.app-shell main>section{display:none}
+body.app-shell main>section[hidden]{display:none!important}
 body.app-shell[data-app-page="home"] main>#home{display:grid}
 body.app-shell[data-app-page="categories"] main>:is(#services,#divisions,#testimonials){display:block}
 body.app-shell[data-app-page="pricing"] main>:is(#packages,#cart){display:block}
