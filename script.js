@@ -275,10 +275,15 @@ async function refreshAuthState(user) {
     for (const char of String(user.id || "")) { hash ^= char.charCodeAt(0); hash = Math.imul(hash, 16777619); }
     const clientId = "DVS-" + (hash >>> 0).toString(36).toUpperCase().padStart(7, "0").slice(-7);
     const memberSince = user.created_at ? new Date(user.created_at).toLocaleDateString("en-KE", {day:"numeric",month:"short",year:"numeric"}) : "Member";
-    memberCard.innerHTML = '<div class="membership-card-top"><img src="divers-logo.svg" alt="Divers Digital Solutions"><span>CLIENT MEMBERSHIP</span></div><div class="membership-card-main"><small>PROUD MEMBER</small><strong>' + escapeHtml(displayName) + '</strong><div class="membership-id-row"><span><small>CLIENT ID</small><b>' + clientId + '</b></span><button type="button" class="membership-copy" data-copy-client-id="' + clientId + '">Copy ID</button></div></div><div class="membership-card-foot"><span>MEMBER SINCE ' + escapeHtml(memberSince.toUpperCase()) + '</span><span>STRATEGY · CREATIVITY · VISIBILITY</span></div>';
+    memberCard.innerHTML = '<div class="membership-card-top"><img src="divers-logo.svg" alt="Divers Digital Solutions"><span>CLIENT MEMBERSHIP</span></div><div class="membership-card-main"><small>PROUD MEMBER</small><strong>' + escapeHtml(displayName) + '</strong><div class="membership-id-row"><span><small>CLIENT ID</small><b>' + clientId + '</b></span><button type="button" class="membership-copy" data-copy-client-id="' + clientId + '">Copy ID</button></div></div><div class="membership-card-foot"><span>MEMBER SINCE ' + escapeHtml(memberSince.toUpperCase()) + '</span><span>STRATEGY · CREATIVITY · VISIBILITY</span></div><button type="button" class="membership-download" data-download-membership data-client-id="' + clientId + '" data-client-name="' + escapeHtml(displayName) + '" data-member-since="' + escapeHtml(memberSince) + '">Download membership card PDF ↓</button>';
     memberCard.hidden = false;
     if (!memberCard.dataset.copyBound) {
       memberCard.addEventListener("click", async event => {
+        const downloadButton = event.target.closest("[data-download-membership]");
+        if (downloadButton) {
+          downloadMembershipCardPdf({id:downloadButton.dataset.clientId,name:downloadButton.dataset.clientName,since:downloadButton.dataset.memberSince});
+          return;
+        }
         const button = event.target.closest("[data-copy-client-id]");
         if (!button) return;
         try {
@@ -546,6 +551,30 @@ async function buildDiversPdf(kind, data) {
   } catch (error) {
     console.error("PDF generation failed:", error);
     alert("The PDF could not be generated. Please check your internet connection and try again.");
+  }
+}
+async function downloadMembershipCardPdf(member) {
+  try {
+    const { jsPDF } = await import("https://esm.sh/jspdf@2.5.2");
+    const pdf = new jsPDF({orientation:"landscape",unit:"mm",format:[100,65]});
+    const navy=[16,30,56],blue=[8,120,223],gold=[239,182,61],pale=[220,230,242];
+    pdf.setFillColor(...navy); pdf.roundedRect(2,2,96,61,3,3,"F");
+    pdf.setFillColor(...blue); pdf.roundedRect(7,8,11,11,2,2,"F");
+    pdf.setTextColor(255,255,255); pdf.setFont("helvetica","bold"); pdf.setFontSize(13); pdf.text("D",10.7,16);
+    pdf.setFontSize(11); pdf.text("DIVERS",22,13);
+    pdf.setTextColor(112,183,255); pdf.setFontSize(6); pdf.text("DIGITAL SOLUTIONS",22,18);
+    pdf.setTextColor(...gold); pdf.setFontSize(6); pdf.text("CLIENT MEMBERSHIP",91,13,{align:"right"});
+    pdf.setTextColor(...pale); pdf.setFontSize(6); pdf.text("PROUD MEMBER",8,31);
+    pdf.setTextColor(255,255,255); pdf.setFontSize(12); pdf.text(pdf.splitTextToSize(String(member.name||"Client"),82),8,38);
+    pdf.setTextColor(...gold); pdf.setFontSize(5.5); pdf.text("CLIENT ID",8,48);
+    pdf.setTextColor(255,255,255); pdf.setFontSize(9); pdf.text(String(member.id||""),8,54);
+    pdf.setTextColor(...pale); pdf.setFontSize(5); pdf.text("MEMBER SINCE "+String(member.since||"").toUpperCase(),91,48,{align:"right"});
+    pdf.setDrawColor(...gold); pdf.line(8,57,92,57);
+    pdf.setTextColor(...pale); pdf.setFontSize(4.5); pdf.text("STRATEGY  |  CREATIVITY  |  VISIBILITY",50,60,{align:"center"});
+    pdf.save("Divers-Membership-"+String(member.id||"Client").replace(/[^a-z0-9-_]/gi,"_")+".pdf");
+  } catch(error) {
+    console.error("Membership card PDF failed:",error);
+    alert("The membership card PDF could not be generated. Please check your internet connection and try again.");
   }
 }
 function printQuotationDocument(quote) { return buildDiversPdf("quotation", quote); }
