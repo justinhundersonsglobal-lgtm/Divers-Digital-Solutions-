@@ -872,37 +872,14 @@ bookingForm?.addEventListener("submit", async event => {
     if (error) throw error;
     latestBookingReference = createdBooking?.id || "";
 
-    // Fixed-price Social Media Management bookings receive an instant quotation
-    // for the full monthly fee and a separate invoice for the 50% startup deposit.
-    const socialPackage = data.service.match(/Social Media Management\s*[—-]\s*(Starter|Professional|Premium).*?KSh\s*([\d,]+)/i);
+    // Social Media Management quotations and deposit invoices are created
+    // securely by the Supabase booking trigger, not by the client browser.
+    const socialPackage = data.service.match(/Social Media Management\\s*[—-]\\s*(Starter|Professional|Premium).*?KSh\\s*([\\d,]+)/i);
     if (socialPackage) {
       const packageName = socialPackage[1];
       const monthlyFee = Number(socialPackage[2].replace(/,/g, ""));
       const deposit = Math.round(monthlyFee * 0.5 * 100) / 100;
-      const quoteNumber = makeDocumentNumber("DVS-QT");
-      const invoiceNumber = makeDocumentNumber("DVS-INV");
-      const dueDate = new Date();
-      dueDate.setDate(dueDate.getDate() + 7);
-      const dueDateText = dueDate.toISOString().slice(0, 10);
-      const quoteResult = await supabase.from("quotations").insert({
-        booking_id: createdBooking.id,
-        quote_number: quoteNumber,
-        total: monthlyFee,
-        status: "Sent",
-        valid_until: dueDateText
-      });
-      if (quoteResult.error) throw new Error("Your booking was saved, but the quotation could not be generated: " + quoteResult.error.message);
-      const invoiceResult = await supabase.from("invoices").insert({
-        booking_id: createdBooking.id,
-        invoice_number: invoiceNumber,
-        amount: deposit,
-        due_date: dueDateText,
-        status: "Pending"
-      });
-      if (invoiceResult.error) throw new Error("Your booking and quotation were saved, but the deposit invoice could not be generated: " + invoiceResult.error.message);
-      const statusResult = await supabase.from("bookings").update({ status: "awaiting_deposit" }).eq("id", createdBooking.id);
-      if (statusResult.error) console.warn("Booking status update:", statusResult.error.message);
-      result.textContent = "Booking received successfully. Your " + packageName + " quotation (" + money(monthlyFee) + ") and 50% startup deposit invoice (" + money(deposit) + ") have been generated and added to your client dashboard. Download both under My account → Quotations and Invoices. The remaining " + money(monthlyFee - deposit) + " is payable later as agreed.";
+      result.textContent = "Booking received. Your " + packageName + " quotation (" + money(monthlyFee) + ") and 50% startup deposit invoice (" + money(deposit) + ") are being added to your client dashboard.";
     } else {
       result.textContent = "Your booking has been received. Divers will review your request and prepare the quotation and invoice.";
     }
