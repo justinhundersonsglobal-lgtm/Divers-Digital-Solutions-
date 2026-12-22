@@ -159,6 +159,16 @@
     <div class="admin-project-list" id="admin-project-list"><p class="portal-empty">Loading projects…</p></div>
   </div>
   <div class="invoice-admin-section">
+    <div class="section-head"><div><p class="eyebrow">CLIENT QUOTATIONS</p><h2>Prepare a <em>quotation.</em></h2></div><p>Set the agreed total and validity date. The quotation will appear in the selected client's dashboard.</p></div>
+    <form id="admin-quotation-form" class="invoice-create-form">
+      <label>Client booking<select name="booking_id" id="admin-quotation-booking" required><option value="">Choose a booking</option></select></label>
+      <label>Quoted total (KSh)<input name="total" type="number" min="1" step="0.01" required placeholder="Enter agreed quotation total"></label>
+      <label>Valid until<input name="valid_until" type="date"></label>
+      <button class="button primary" type="submit">Send quotation</button>
+      <p class="invoice-admin-feedback" id="admin-quotation-feedback" role="status"></p>
+    </form>
+  </div>
+  <div class="invoice-admin-section">
     <div class="section-head"><div><p class="eyebrow">BILLING CONTROL</p><h2>Invoices &amp; <em>receipts.</em></h2></div><p>Create a client invoice with a due date. Clients can open it and save a PDF from their dashboard.</p></div>
     <form id="admin-invoice-form" class="invoice-create-form">
       <label>Client booking<select name="booking_id" id="admin-invoice-booking" required><option value="">Choose a booking</option></select></label>
