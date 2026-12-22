@@ -390,3 +390,11 @@ footer{background:#0b172b;color:#fff;padding:42px 9% 20px}.footer-top{display:fl
 .payment-method b{color:#14233d;letter-spacing:.3px}
 .payment-warning{margin:13px 0 0;padding:12px;background:#fff7e6;border-left:3px solid #e4aa2e;color:#77551a;font-size:11px;line-height:1.6}
 @media(max-width:520px){.payment-options{padding:16px}.payment-heading h3{font-size:18px}}
+/* Payment proof submission */
+.payment-proof{margin-top:20px;padding-top:18px;border-top:1px solid #dce5ef;display:grid;gap:10px}
+.payment-proof h4{margin:0;font:800 16px Manrope;color:#14233d}
+.payment-proof label{font-size:12px;font-weight:800;color:#33445c}
+.payment-proof textarea{width:100%;min-height:100px;padding:12px;border:1px solid #cfd9e5;background:#fff;color:#14233d;font:inherit;font-size:13px;resize:vertical;border-radius:4px}
+.payment-proof-hint,.payment-proof-feedback{font-size:11px;line-height:1.6;color:#64748b;margin:0}
+.payment-proof .button{justify-self:start}
+@media(max-width:520px){.payment-proof .button{width:100%}}
