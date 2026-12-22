@@ -241,6 +241,18 @@ async function loadAdminDashboard(supabase) {
       '</select></label><small class="admin-feedback" role="status"></small></article>'
   ).join("") : '<p class="portal-empty">No bookings have been submitted yet.</p>';
   filterAdminBookings();
+  const bookingSelect = document.querySelector("#admin-project-booking");
+  if (bookingSelect) bookingSelect.innerHTML = '<option value="">Choose a booking</option>' + rows.filter(item => !["closed","declined"].includes(item.status)).map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml((clientNames.get(item.client_id) || "Client") + " — " + (item.service_description || "Service booking") + " (#" + String(item.id).slice(0,8) + ")") + '</option>').join("");
+  const projectList = document.querySelector("#admin-project-list");
+  const projectResult = await supabase.from("projects").select("*").order("created_at", { ascending: false });
+  if (projectList) {
+    if (projectResult.error) projectList.innerHTML = '<p class="portal-empty">Could not load projects: ' + escapeHtml(projectResult.error.message) + '</p>';
+    else projectList.innerHTML = (projectResult.data || []).length ? projectResult.data.map(project =>
+      '<article class="admin-project" data-project-id="' + escapeHtml(project.id) + '"><div><strong>' + escapeHtml(project.project_name || "Project") + '</strong><small>Booking #' + escapeHtml(String(project.booking_id || "").slice(0,8)) + ' · Due ' + dateText(project.due_date) + '</small></div>' +
+      '<label>Stage<select class="admin-project-status">' + ["Planning","In progress","Client review","Completed","On hold"].map(stage => '<option value="' + stage + '"' + ((project.status || "Planning") === stage ? " selected" : "") + '>' + stage + '</option>').join("") + '</select></label>' +
+      '<label>Progress <span class="progress-value">' + Math.max(0,Math.min(100,Number(project.progress || 0))) + '%</span><input class="admin-project-progress" type="range" min="0" max="100" step="5" value="' + Math.max(0,Math.min(100,Number(project.progress || 0))) + '" /></label><small class="admin-project-feedback" role="status"></small></article>'
+    ).join("") : '<p class="portal-empty">No projects yet. Create the first project from a client booking above.</p>';
+  }
 }
 
 function filterAdminBookings() {
@@ -252,6 +264,42 @@ function filterAdminBookings() {
     card.hidden = !(matchesText && matchesStatus);
   });
 }
+// Admin project creation and progress updates.
+document.querySelector("#admin-project-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const feedback = document.querySelector("#admin-project-feedback");
+  const data = Object.fromEntries(new FormData(form).entries());
+  try {
+    const supabase = await getSupabase();
+    const { data: bookingRow, error: bookingError } = await supabase.from("bookings").select("id,client_id").eq("id", data.booking_id).single();
+    if (bookingError) throw bookingError;
+    const { error } = await supabase.from("projects").insert({ booking_id: bookingRow.id, client_id: bookingRow.client_id, project_name: data.project_name.trim(), status: "Planning", progress: 0, due_date: data.due_date || null });
+    if (error) throw error;
+    feedback.textContent = "Project created. It will now appear in the client dashboard.";
+    form.reset();
+    await loadAdminDashboard(supabase);
+  } catch (error) { feedback.textContent = "Could not create project: " + (error.message || "Please check project permissions."); }
+});
+document.querySelector("#admin-project-list")?.addEventListener("change", async event => {
+  if (!event.target.matches(".admin-project-status,.admin-project-progress")) return;
+  const card = event.target.closest("[data-project-id]");
+  const feedback = card?.querySelector(".admin-project-feedback");
+  if (!card || !feedback) return;
+  const statusControl = card.querySelector(".admin-project-status");
+  const progressControl = card.querySelector(".admin-project-progress");
+  const progress = Number(progressControl.value);
+  const progressLabel = card.querySelector(".progress-value");
+  if (progressLabel) progressLabel.textContent = progress + "%";
+  feedback.textContent = "Saving…";
+  try {
+    const supabase = await getSupabase();
+    const { error } = await supabase.from("projects").update({ status: statusControl.value, progress }).eq("id", card.dataset.projectId);
+    if (error) throw error;
+    feedback.textContent = "Progress saved and client view updated.";
+  } catch (error) { feedback.textContent = "Could not save: " + error.message; }
+});
+
 document.querySelector("#admin-search")?.addEventListener("input", filterAdminBookings);
 document.querySelector("#admin-filter-status")?.addEventListener("change", filterAdminBookings);
 
@@ -354,7 +402,12 @@ async function loadClientDashboard(supabase, user) {
     "portal-projects",
     "projects",
     bookingIds.length ? supabase.from("projects").select("*").in("booking_id", bookingIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
-    item => '<div class="portal-item"><strong>' + escapeHtml(item.project_name || "Project") + '</strong><span>' + escapeHtml(item.status || "In progress") + ' · ' + Number(item.progress || 0) + '%</span><div class="portal-progress"><span style="width:' + Math.max(0, Math.min(100, Number(item.progress || 0))) + '%"></span></div><small>Due: ' + dateText(item.due_date) + '</small></div>'
+    item => {
+      const progress = Math.max(0, Math.min(100, Number(item.progress || 0)));
+      const stages = ["Planning","In progress","Client review","Completed"];
+      const activeStage = Math.max(0, stages.indexOf(item.status || "Planning"));
+      return '<div class="portal-item project-tracker-item"><strong>' + escapeHtml(item.project_name || "Project") + '</strong><span class="project-stage-label">' + escapeHtml(item.status || "Planning") + ' · ' + progress + '% complete</span><div class="portal-progress" role="progressbar" aria-valuenow="' + progress + '" aria-valuemin="0" aria-valuemax="100" aria-label="Project completion"><span style="width:' + progress + '%"></span></div><div class="project-steps">' + stages.map((stage,index) => '<span class="' + (index <= activeStage ? "done" : "") + '">' + stage + '</span>').join("") + '</div><small>Target completion: ' + dateText(item.due_date) + '</small></div>';
+    }
   ) || [];
 
   const invoices = await loadSection(
