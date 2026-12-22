@@ -166,7 +166,18 @@
       <button class="button primary" type="submit">Create invoice</button>
       <p class="invoice-admin-feedback" id="admin-invoice-feedback" role="status"></p>
     </form>
-    <p class="invoice-note">Only issue invoices for agreed work and amounts. A receipt should only be issued after payment has actually been confirmed.</p>
+    <div class="invoice-preview-wrap">
+      <div class="invoice-preview-heading"><div><p class="eyebrow">LIVE DOCUMENT PREVIEW</p><h3>Client invoice preview</h3></div><span class="invoice-preview-status">PENDING</span></div>
+      <article class="invoice-preview" id="admin-invoice-preview" aria-live="polite">
+        <div class="invoice-preview-top"><div class="invoice-preview-brand"><strong>DIVERS</strong><span>DIGITAL SOLUTIONS</span><small>STRATEGY · CREATIVITY · VISIBILITY</small></div><div class="invoice-preview-label"><strong>INVOICE</strong><span id="preview-invoice-number">DVS-2026-001</span></div></div>
+        <div class="invoice-preview-meta"><div><small>BILL TO</small><strong id="preview-client">Select a client booking</strong><span id="preview-service">Service description will appear here</span></div><div><small>INVOICE DETAILS</small><span>Issue date: <b id="preview-issued"></b></span><span>Due date: <b id="preview-due">Not set</b></span><span>Booking ref: <b id="preview-booking">—</b></span></div></div>
+        <div class="invoice-preview-table"><div><strong>DESCRIPTION</strong><strong>AMOUNT</strong></div><div><span id="preview-description">Agreed services</span><b id="preview-amount">KSh 0.00</b></div></div>
+        <div class="invoice-preview-total"><span>TOTAL DUE</span><strong id="preview-total">KSh 0.00</strong></div>
+        <div class="invoice-preview-payment"><strong>PAYMENT OPTIONS</strong><span>M-PESA Send Money: 0717 745 166 · Till: 3627621</span><span>Equity Paybill: 247247 · Account: 0480185647903</span><span>Enquiries: justinhundersonsglobal@gmail.com</span></div>
+        <p class="invoice-preview-foot">This is an invoice, not proof of payment. A receipt is issued only after payment has been confirmed.</p>
+      </article>
+    </div>
+    <p class="invoice-note">Only issue invoices for agreed work and amounts. Preview the document above before creating it. A receipt should only be issued after payment has actually been confirmed.</p>
   </div>
 </section>
 
