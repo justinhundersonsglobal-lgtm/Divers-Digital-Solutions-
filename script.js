@@ -1273,3 +1273,55 @@ document.querySelectorAll("[data-slider]").forEach(slider => {
   window.addEventListener("resize", updateButtons);
   updateButtons();
 });
+
+
+/* Bottom navigation behaves as app screens rather than in-page footer links. */
+(() => {
+  const body = document.body;
+  const navItems = [...document.querySelectorAll(".bottom-nav [data-page]")];
+  const screens = {
+    home: ["home"],
+    categories: ["services", "divisions", "testimonials"],
+    pricing: ["packages", "cart"],
+    bookings: ["booking"],
+    account: ["client-dashboard", "admin-dashboard"]
+  };
+  function showPage(page, options = {}) {
+    if (!screens[page]) page = "home";
+    body.classList.add("app-shell");
+    body.dataset.appPage = page;
+    navItems.forEach(item => {
+      const active = item.dataset.page === page;
+      item.classList.toggle("active", active);
+      if (active) item.setAttribute("aria-current", "page");
+      else item.removeAttribute("aria-current");
+    });
+    if (options.scroll !== false) window.scrollTo({top: 0, behavior: "instant"});
+  }
+  navItems.forEach(item => item.addEventListener("click", () => {
+    const page = item.dataset.page;
+    if (page === "account" && !currentUser) {
+      showAuth();
+      return;
+    }
+    showPage(page);
+  }));
+  document.addEventListener("click", event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link) return;
+    const id = link.getAttribute("href").slice(1);
+    const page = Object.keys(screens).find(key => screens[key].includes(id));
+    if (!page) return;
+    event.preventDefault();
+    if (page === "account" && !currentUser) {
+      showAuth();
+      return;
+    }
+    showPage(page);
+    if (id !== screens[page][0]) {
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({behavior:"smooth",block:"start"}));
+    }
+  });
+  showPage("home", {scroll:false});
+  window.diversShowPage = showPage;
+})();
