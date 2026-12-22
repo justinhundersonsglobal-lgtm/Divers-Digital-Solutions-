@@ -386,6 +386,36 @@ function printInvoiceDocument(invoice) {
   popup.document.close();
 }
 
+function printQuotationDocument(quote) {
+  const popup = window.open("", "_blank", "width=820,height=900");
+  if (!popup) { alert("Allow pop-ups to open the printable quotation."); return; }
+  const safe = value => escapeHtml(value ?? "—");
+  popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safe(quote.number)} — Divers Digital Solutions</title><style>
+  body{font:15px Arial,sans-serif;color:#172b49;margin:0;padding:42px;background:#f3f6fa}
+  .sheet{max-width:720px;margin:auto;background:#fff;padding:48px;border:1px solid #e1e7ef}
+  .brand{font-size:24px;font-weight:800;letter-spacing:2px;color:#142744}.brand small{display:block;font-size:11px;letter-spacing:3px;color:#0878df;margin-top:5px}
+  .top{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #efb63d;padding-bottom:24px}
+  h1{font-size:32px;margin:34px 0 8px}.muted{color:#6b7789;font-size:13px}
+  .details{margin:28px 0;padding:18px;background:#f5f8fc;line-height:1.9}
+  table{width:100%;border-collapse:collapse;margin-top:25px}th,td{text-align:left;padding:16px;border-bottom:1px solid #e5eaf0}th{background:#f5f8fc}
+  .total{text-align:right;font-size:22px;font-weight:800;margin-top:25px}.foot{margin-top:55px;border-top:1px solid #e5eaf0;padding-top:18px;color:#6b7789;font-size:12px}
+  @media print{body{background:#fff;padding:0}.sheet{border:0;padding:24px}}
+  </style></head><body><main class="sheet"><div class="top"><div class="brand">DIVERS<small>DIGITAL SOLUTIONS</small></div><div style="text-align:right"><strong>QUOTATION</strong><div class="muted">${safe(quote.number)}</div></div></div>
+  <h1>Service quotation</h1><p class="muted">Prepared by Divers Digital Solutions · Strategy · Creativity · Visibility</p>
+  <div class="details"><strong>Quotation number:</strong> ${safe(quote.number)}<br><strong>Client:</strong> ${safe(quote.client)}<br><strong>Email:</strong> ${safe(quote.email)}<br><strong>Phone:</strong> ${safe(quote.phone)}<br><strong>Booking reference:</strong> ${safe(quote.booking)}<br><strong>Issue date:</strong> ${safe(quote.issued)}<br><strong>Valid until:</strong> ${safe(quote.valid)}</div>
+  <table><thead><tr><th>Description</th><th style="text-align:right">Quoted amount</th></tr></thead><tbody><tr><td>${safe(quote.service)}</td><td style="text-align:right">${safe(quote.total)}</td></tr></tbody></table>
+  <div class="total">Total quoted: ${safe(quote.total)}</div>
+  <div class="foot">This quotation is subject to final agreement on project scope, deliverables and schedule. A 50% deposit is normally required to confirm a booking unless otherwise agreed. This is a quotation, not an invoice or proof of payment. Please wait for confirmation before making payment.</div></main><script>window.onload=()=>window.print();</script></body></html>`);
+  popup.document.close();
+}
+
+document.querySelector("#portal-quotations")?.addEventListener("click", event => {
+  const button = event.target.closest("[data-print-quotation]");
+  if (!button) return;
+  try { printQuotationDocument(JSON.parse(decodeURIComponent(button.dataset.printQuotation))); }
+  catch { alert("This quotation could not be opened. Refresh the dashboard and try again."); }
+});
+
 document.querySelector("#portal-invoices")?.addEventListener("click", event => {
   const button = event.target.closest("[data-print-invoice]");
   if (!button) return;
@@ -577,7 +607,22 @@ async function loadClientDashboard(supabase, user) {
     "portal-quotations",
     "quotations",
     bookingIds.length ? supabase.from("quotations").select("*").in("booking_id", bookingIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
-    item => '<div class="portal-item"><strong>' + escapeHtml(item.quote_number || "Quotation") + '</strong><span>Total: ' + money(item.total) + '</span><small>Status: ' + escapeHtml(item.status || "Pending") + ' · Valid until: ' + dateText(item.valid_until) + '</small></div>'
+    item => {
+      const booking = clientBookings.find(row => row.id === item.booking_id) || {};
+      const printable = {
+        number: item.quote_number || "Quotation",
+        total: money(item.total),
+        amount: Number(item.total || 0),
+        valid: item.valid_until ? dateText(item.valid_until) : "Not specified",
+        issued: dateText(item.created_at),
+        client: user.user_metadata?.full_name || user.user_metadata?.name || user.email || "Client",
+        email: user.email || "",
+        phone: user.user_metadata?.phone || "",
+        service: booking.service_description || "Agreed services",
+        booking: String(item.booking_id || "").slice(0, 8)
+      };
+      return '<div class="portal-item"><strong>' + escapeHtml(item.quote_number || "Quotation") + '</strong><span>Total: ' + money(item.total) + '</span><small>Status: ' + escapeHtml(item.status || "Pending") + ' · Valid until: ' + dateText(item.valid_until) + '</small><button type="button" class="button light" data-print-quotation="' + encodeURIComponent(JSON.stringify(printable)) + '">Download / Print PDF</button></div>';
+    }
   );
 
   clientProjects = await loadSection(
