@@ -351,6 +351,10 @@ document.querySelector("#portal-invoices")?.addEventListener("click", event => {
   try { printInvoiceDocument(JSON.parse(decodeURIComponent(button.dataset.printInvoice))); }
   catch { alert("This invoice could not be opened. Refresh the dashboard and try again."); }
 });
+document.querySelector("#portal-invoices")?.addEventListener("click",event=>{
+  const button=event.target.closest(".client-print-receipt");if(!button)return;
+  try{printReceiptDocument(JSON.parse(decodeURIComponent(button.dataset.receipt)));}catch{alert("Could not open receipt. Refresh and try again.");}
+});
 
 
 // Admin payment register and receipt generation.
@@ -546,6 +550,13 @@ async function loadClientDashboard(supabase, user) {
       const paymentByInvoice = new Map();
       (paymentsResult.data || []).forEach(payment => paymentByInvoice.set(payment.invoice_id, (paymentByInvoice.get(payment.invoice_id) || 0) + Number(payment.amount || 0)));
       const target = document.querySelector("#portal-invoices");
+      if(target) target.querySelectorAll(".portal-item").forEach((node,index)=>{
+        const invoice=invoices[index];if(!invoice)return;
+        (paymentsResult.data||[]).filter(p=>p.invoice_id===invoice.id&&p.receipt_number).forEach(p=>{
+          const payload=encodeURIComponent(JSON.stringify({receipt:p.receipt_number,invoice:invoice.invoice_number,amount:money(p.amount),method:p.payment_method,reference:p.transaction_reference,date:dateText(p.paid_at||p.created_at),balance:Math.max(0,Number(invoice.amount||0)-(paymentByInvoice.get(invoice.id)||0)),client:currentUser?.user_metadata?.full_name||currentUser?.email||"Client",booking:String(invoice.booking_id||"").slice(0,8)}));
+          const button=document.createElement("button");button.type="button";button.className="button light client-print-receipt";button.textContent="Download receipt "+p.receipt_number;button.dataset.receipt=payload;node.appendChild(button);
+        });
+      });
       if (target) target.querySelectorAll(".portal-item").forEach((node, index) => {
         const invoice = invoices[index];
         if (invoice) {
