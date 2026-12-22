@@ -379,3 +379,14 @@ footer{background:#0b172b;color:#fff;padding:42px 9% 20px}.footer-top{display:fl
 .project-steps span.done{border-color:#0878df;color:#174d88;font-weight:800}.project-tracker-item{gap:9px}
 @media(max-width:760px){.project-create-form{grid-template-columns:1fr 1fr}.admin-project{grid-template-columns:1fr 1fr}.admin-project>div{grid-column:1/-1}}
 @media(max-width:480px){.project-create-form,.admin-project{grid-template-columns:1fr}.admin-project>div{grid-column:auto}.project-create-form .button{width:100%}}
+/* Manual payment instructions in the service cart */
+.payment-options{margin:22px 0;padding:22px;background:#f5f8fc;border:1px solid #dfe7f0;border-top:3px solid #0878df}
+.payment-heading h3{font:800 20px Manrope;margin:4px 0 7px;color:#14233d}
+.payment-heading>p:last-child{font-size:12px;color:#64748b;line-height:1.6;margin:0 0 15px}
+.payment-method{display:flex;align-items:center;gap:13px;padding:13px 0;border-top:1px solid #e2e8f0}
+.payment-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:#e2efff;color:#075eb5;font-weight:900}
+.payment-method strong{display:block;font-size:13px;color:#14233d}
+.payment-method p{font-size:12px;line-height:1.6;margin:4px 0 0;color:#526078}
+.payment-method b{color:#14233d;letter-spacing:.3px}
+.payment-warning{margin:13px 0 0;padding:12px;background:#fff7e6;border-left:3px solid #e4aa2e;color:#77551a;font-size:11px;line-height:1.6}
+@media(max-width:520px){.payment-options{padding:16px}.payment-heading h3{font-size:18px}}
