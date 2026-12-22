@@ -224,7 +224,7 @@ function updateClientDocumentNotifications(quotations, invoices, bookings, user)
       isDeposit: /Social Media Management/i.test(booking.service_description || ""),
       fullAmount
     };
-    docs.push({ date: item.created_at || "", title: "Startup invoice · " + (item.invoice_number || "New invoice"), amount: money(item.amount) + " due", button: '<button type="button" class="button light" data-print-invoice="' + encodeURIComponent(JSON.stringify(printable)) + '">Download invoice PDF ↓</button>' });
+    docs.push({ date: item.created_at || "", title: "Startup invoice · " + (item.invoice_number || "New invoice"), amount: money(item.amount) + " due", button: '<button type="button" class="button primary document-download-bar" data-print-invoice="' + encodeURIComponent(JSON.stringify(printable)) + '">Download invoice PDF ↓</button>' });
   });
   docs.sort((a,b) => new Date(b.date || 0) - new Date(a.date || 0));
   const visible = docs.slice(0, 8);
@@ -806,7 +806,7 @@ async function loadClientDashboard(supabase, user) {
         service: booking.service_description || "Agreed services",
         booking: String(item.booking_id || "").slice(0, 8)
       };
-      return '<div class="portal-item"><strong>' + escapeHtml(item.quote_number || "Quotation") + '</strong><span>Total: ' + money(item.total) + '</span><small>Status: ' + escapeHtml(item.status || "Pending") + ' · Valid until: ' + dateText(item.valid_until) + '</small><button type="button" class="button light" data-print-quotation="' + encodeURIComponent(JSON.stringify(printable)) + '">Download quotation PDF ↓</button></div>';
+      return '<div class="portal-item"><strong>' + escapeHtml(item.quote_number || "Quotation") + '</strong><span>Total: ' + money(item.total) + '</span><small>Status: ' + escapeHtml(item.status || "Pending") + ' · Valid until: ' + dateText(item.valid_until) + '</small><button type="button" class="button primary document-download-bar" data-print-quotation="' + encodeURIComponent(JSON.stringify(printable)) + '">Download quotation PDF ↓</button></div>';
     }
   );
 
