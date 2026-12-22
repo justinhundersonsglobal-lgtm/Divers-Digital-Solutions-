@@ -635,3 +635,7 @@ footer{background:#0b172b;color:#fff;padding:42px 9% 20px}.footer-top{display:fl
 .membership-copy:hover{background:rgba(255,255,255,.2)}
 .membership-card-foot{padding-top:14px;border-top:1px solid rgba(255,255,255,.2);font-size:8px;letter-spacing:.8px}
 @media(max-width:520px){.membership-card{padding:20px}.membership-card-top img{width:132px}.membership-card-foot{align-items:flex-start;flex-direction:column;gap:6px}.membership-id-row b{font-size:18px}}
+
+.membership-download{display:inline-flex;align-items:center;justify-content:center;margin-top:16px;padding:10px 14px;border:1px solid rgba(255,255,255,.42);border-radius:7px;background:#fff;color:#142b49;font:800 11px "DM Sans",sans-serif;cursor:pointer}
+.membership-download:hover{background:#f5c34d;border-color:#f5c34d}
+@media(max-width:520px){.membership-download{width:100%}}
