@@ -99,6 +99,7 @@ async function signOutUser() {
     if (dashboard) dashboard.hidden = true;
     const adminDashboard = document.querySelector("#admin-dashboard");
     if (adminDashboard) adminDashboard.hidden = true;
+    window.diversShowPage?.("home");
     openAuth.textContent = "Client login";
     if (navSignout) navSignout.hidden = true;
     if (logoutButton) logoutButton.hidden = true;
@@ -312,6 +313,7 @@ async function refreshAuthState(user) {
   if (navSignout) navSignout.hidden = false;
   if (isAdmin) await loadAdminDashboard(supabase);
   else await loadClientDashboard(supabase, user);
+  window.diversShowPage?.("account");
 }
 
 const ADMIN_STATUSES = ["received","under_review","quotation_sent","awaiting_deposit","confirmed","in_progress","awaiting_review","revision","completed","closed","declined"];
