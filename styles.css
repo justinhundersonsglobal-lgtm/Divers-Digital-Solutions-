@@ -667,3 +667,14 @@ body.app-shell main{min-height:calc(100vh - 150px)}
 .bottom-nav-item{font:700 10px "DM Sans",sans-serif}
 .bottom-nav-item.active{color:#101e38}
 .bottom-nav-item.active .bottom-nav-icon{color:#c28a16}
+
+
+/* Single-screen landing page: all other site sections and navigation removed. */
+body.app-shell .topbar { justify-content: space-between; }
+body.app-shell .topbar nav { display: flex !important; }
+body.app-shell .menu-toggle { display: none !important; }
+body.app-shell main > section:not(#home) { display: none !important; }
+body.app-shell .trust-strip,
+body.app-shell footer,
+body.app-shell .bottom-nav { display: none !important; }
+body.app-shell main { padding-bottom: 0 !important; }
