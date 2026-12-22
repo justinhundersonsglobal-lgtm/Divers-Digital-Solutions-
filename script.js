@@ -409,7 +409,8 @@ function printQuotationDocument(quote) {
   <div class="details"><strong>Quotation number:</strong> ${safe(quote.number)}<br><strong>Client:</strong> ${safe(quote.client)}<br><strong>Email:</strong> ${safe(quote.email)}<br><strong>Phone:</strong> ${safe(quote.phone)}<br><strong>Booking reference:</strong> ${safe(quote.booking)}<br><strong>Issue date:</strong> ${safe(quote.issued)}<br><strong>Valid until:</strong> ${safe(quote.valid)}</div>
   <table><thead><tr><th>Description</th><th style="text-align:right">Quoted amount</th></tr></thead><tbody><tr><td>${safe(quote.service)}</td><td style="text-align:right">${safe(quote.total)}</td></tr></tbody></table>
   <div class="total">Total quoted: ${safe(quote.total)}</div>
-  <div class="foot">This quotation is subject to final agreement on project scope, deliverables and schedule. A 50% deposit is normally required to confirm a booking unless otherwise agreed. This is a quotation, not an invoice or proof of payment. Please wait for confirmation before making payment.</div></main><script>window.onload=()=>window.print();</script></body></html>`);
+  ${quote.deposit ? '<div class="details"><strong>Startup deposit required (50%):</strong> ' + safe(quote.deposit) + '<br><strong>Remaining balance:</strong> ' + safe(money(Number(quote.amount || 0) * 0.5)) + '</div>' : ""}
+  <div class="foot">This quotation is subject to final agreement on project scope, deliverables and schedule. The 50% startup deposit is payable to commence work. This is a quotation, not an invoice or proof of payment.</div></main><script>window.onload=()=>window.print();</script></body></html>`);
   popup.document.close();
 }
 
@@ -681,6 +682,7 @@ async function loadClientDashboard(supabase, user) {
         number: item.quote_number || "Quotation",
         total: money(item.total),
         amount: Number(item.total || 0),
+        deposit: money(Number(item.total || 0) * 0.5),
         valid: item.valid_until ? dateText(item.valid_until) : "Not specified",
         issued: dateText(item.created_at),
         client: user.user_metadata?.full_name || user.user_metadata?.name || user.email || "Client",
