@@ -282,7 +282,7 @@ function updateInvoicePreview() {
   const set = (id, text) => { const node = document.querySelector(id); if (node) node.textContent = text; };
   const amount = Number(value("amount") || 0);
   const formatted = new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES" }).format(amount);
-  set("#preview-invoice-number", value("invoice_number").trim() || "Invoice number");
+  set("#preview-invoice-number", "Generated automatically on creation");
   set("#preview-client", selected?.dataset.client || "Select a client booking");
   set("#preview-service", selected?.dataset.service || "Service description will appear here");
   set("#preview-description", selected?.dataset.service || "Agreed services");
@@ -341,7 +341,7 @@ function printInvoiceDocument(invoice) {
   @media print{body{background:#fff;padding:0}.sheet{border:0;padding:24px}}
   </style></head><body><main class="sheet"><div class="top"><div class="brand">DIVERS<small>DIGITAL SOLUTIONS</small></div><div style="text-align:right"><strong>INVOICE</strong><div class="muted">${safe(invoice.number)}</div></div></div>
   <h1>Invoice</h1><p class="muted">Prepared by Divers Digital Solutions · Strategy · Creativity · Visibility</p>
-  <div class="details"><strong>Invoice number:</strong> ${safe(invoice.number)}<br><strong>Booking reference:</strong> ${safe(invoice.booking)}<br><strong>Issue date:</strong> ${safe(invoice.issued)}<br><strong>Due date:</strong> ${safe(invoice.due)}</div>
+  <div class="details"><strong>Invoice number:</strong> ${safe(invoice.number)}<br><strong>Client:</strong> ${safe(invoice.client || "Client")}<br><strong>Email:</strong> ${safe(invoice.email || "—")}<br><strong>Phone:</strong> ${safe(invoice.phone || "—")}<br><strong>Booking reference:</strong> ${safe(invoice.booking)}<br><strong>Issue date:</strong> ${safe(invoice.issued)}<br><strong>Due date:</strong> ${safe(invoice.due)}</div>
   <table><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody><tr><td>Agreed services (see booking details)</td><td style="text-align:right">${safe(invoice.amount)}</td></tr></tbody></table>
   <div class="total">Total due: ${safe(invoice.amount)}</div><div class="details"><strong>Payment options:</strong><br>M-PESA Send Money: 0717 745 166<br>M-PESA Till: 3627621<br>Equity Paybill: 247247 · Account: 0480185647903<br>Enquiries: justinhundersonsglobal@gmail.com</div><div class="foot">Payment is subject to the agreed quotation and booking terms. This document is an invoice, not proof of payment. A receipt is issued only after payment has been confirmed.</div></main><script>window.onload=()=>window.print();</script></body></html>`);
   popup.document.close();
