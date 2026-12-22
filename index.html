@@ -128,8 +128,9 @@
 <section class="client-dashboard section" id="client-dashboard" hidden>
   <div class="section-head client-dashboard-head"><div><p class="eyebrow">YOUR CLIENT SPACE</p><h2>Project <em>dashboard.</em></h2></div><div class="client-head-actions"><p>Track your requests, project progress, quotations, invoices and updates.</p><div class="client-notification-wrap"><button type="button" id="client-notification-toggle" class="client-notification-button" aria-label="Open notifications" aria-expanded="false" aria-controls="client-notification-panel"><span aria-hidden="true">🔔</span><span class="client-notification-label">Notifications</span><span id="client-notification-count" class="client-notification-count" hidden>0</span></button><div id="client-notification-panel" class="client-notification-panel" hidden><div class="client-notification-title"><strong>New account documents</strong><span>Latest updates from Divers</span></div><div id="client-notification-items"><p class="portal-empty">Your document notifications will appear here.</p></div></div></div></div></div>
   <div class="portal-welcome" id="portal-welcome"></div>
-  <nav class="client-portal-menu" aria-label="Client account menu"><a href="#client-overview">Overview</a><a class="documents-menu-link" href="#client-documents">Download documents</a><a href="#portal-projects">Projects</a><a href="#client-messages-title">Messages</a></nav>
-  <div class="portal-grid" id="client-overview">
+  <nav class="client-portal-menu" aria-label="Client account menu"><a href="#client-overview">Overview</a><a href="#client-membership-card">My Client ID</a><a class="documents-menu-link" href="#client-documents">Download documents</a><a href="#portal-projects">Projects</a><a href="#client-messages-title">Messages</a></nav>
+  <article class="membership-card" id="client-membership-card" hidden aria-label="Divers client membership card"></article>
+   <div class="portal-grid" id="client-overview">
     <article class="portal-card"><h3>My bookings</h3><div id="portal-bookings" class="portal-list">Loading…</div></article>
     <article class="portal-card"><h3>Projects</h3><div id="portal-projects" class="portal-list">Loading…</div></article>
     <article class="portal-card"><h3>Deliverables</h3><div id="portal-deliverables" class="portal-list">Loading…</div></article>
