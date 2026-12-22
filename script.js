@@ -213,6 +213,10 @@ function updateClientDocumentNotifications(quotations, invoices, bookings, user)
       number: item.invoice_number || "Invoice",
       amount: money(item.amount),
       description: booking.service_description || "Agreed services",
+      client: user.user_metadata?.full_name || user.user_metadata?.name || user.email || "Client",
+      email: user.email || "",
+      phone: user.user_metadata?.phone || "",
+      balance: money(Math.max(0, Number((booking.service_description || "").match(/KSh\\s*([\\d,]+)/i)?.[1]?.replace(/,/g,"") || 0) - Number(item.amount || 0))),
       booking: String(item.booking_id || "").slice(0, 8),
       issued: dateText(item.created_at),
       due: dateText(item.due_date),
@@ -437,52 +441,91 @@ document.querySelector("#admin-invoice-form")?.addEventListener("submit", async 
   } finally { submit.disabled = false; }
 });
 
-function printInvoiceDocument(invoice) {
-  const popup = window.open("", "_blank", "width=820,height=900");
-  if (!popup) { alert("Allow pop-ups to open the printable invoice."); return; }
-  const safe = value => escapeHtml(value);
-  popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safe(invoice.number)} — Divers Digital Solutions</title><style>
-  body{font:15px Arial,sans-serif;color:#172b49;margin:0;padding:42px;background:#f3f6fa}
-  .sheet{max-width:720px;margin:auto;background:#fff;padding:48px;border:1px solid #e1e7ef}
-  .brand{font-size:24px;font-weight:800;letter-spacing:2px;color:#142744}.brand small{display:block;font-size:11px;letter-spacing:3px;color:#0878df;margin-top:5px}
-  .top{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #efb63d;padding-bottom:24px}
-  h1{font-size:32px;margin:34px 0 8px}.muted{color:#6b7789;font-size:13px}
-  .details{margin:28px 0;padding:18px;background:#f5f8fc;line-height:1.9}
-  table{width:100%;border-collapse:collapse;margin-top:25px}th,td{text-align:left;padding:16px;border-bottom:1px solid #e5eaf0}th{background:#f5f8fc}
-  .total{text-align:right;font-size:22px;font-weight:800;margin-top:25px}.foot{margin-top:55px;border-top:1px solid #e5eaf0;padding-top:18px;color:#6b7789;font-size:12px}
-  @media print{body{background:#fff;padding:0}.sheet{border:0;padding:24px}}
-  </style></head><body><main class="sheet"><div class="top"><div class="brand">DIVERS<small>DIGITAL SOLUTIONS</small></div><div style="text-align:right"><strong>INVOICE</strong><div class="muted">${safe(invoice.number)}</div></div></div>
-  <h1>Invoice</h1><p class="muted">Prepared by Divers Digital Solutions · Strategy · Creativity · Visibility</p>
-  <div class="details"><strong>Invoice number:</strong> ${safe(invoice.number)}<br><strong>Client:</strong> ${safe(invoice.client || "Client")}<br><strong>Email:</strong> ${safe(invoice.email || "—")}<br><strong>Phone:</strong> ${safe(invoice.phone || "—")}<br><strong>Booking reference:</strong> ${safe(invoice.booking)}<br><strong>Issue date:</strong> ${safe(invoice.issued)}<br><strong>Due date:</strong> ${safe(invoice.due)}</div>
-  <table><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody><tr><td>${safe(invoice.description || "Agreed services")}${invoice.isDeposit ? "<br><small>50% startup deposit to commence monthly service</small>" : ""}</td><td style="text-align:right">${safe(invoice.amount)}</td></tr></tbody></table>
-  ${invoice.isDeposit ? '<div class="details"><strong>Monthly package fee:</strong> ' + safe(invoice.fullAmount) + '<br><strong>Startup deposit (50%):</strong> ' + safe(invoice.amount) + '<br><strong>Remaining balance:</strong> ' + safe((Number(String(invoice.fullAmount).replace(/,/g,"")) - Number(String(invoice.amount).replace(/[^0-9.]/g,""))).toLocaleString("en-KE",{style:"currency",currency:"KES"})) + '</div>' : ""}
-  <div class="total">Total due now: ${safe(invoice.amount)}</div><div class="details"><strong>Payment options:</strong><br>M-PESA Send Money: 0717 745 166<br>M-PESA Till: 3627621<br>Equity Paybill: 247247 · Account: 0480185647903<br>Enquiries: justinhundersonsglobal@gmail.com</div><div class="foot">Payment is subject to the agreed quotation and booking terms. This document is an invoice, not proof of payment. A receipt is issued only after payment has been confirmed.</div></main><script>window.onload=()=>window.print();</script></body></html>`);
-  popup.document.close();
+async function buildDiversPdf(kind, data) {
+  try {
+    const { jsPDF } = await import("https://esm.sh/jspdf@2.5.2");
+    const pdf = new jsPDF({ unit: "mm", format: "a4" });
+    const navy = [16, 30, 56], blue = [8, 120, 223], gold = [239, 182, 61], muted = [103, 119, 141];
+    const pageW = 210, margin = 18, right = pageW - margin;
+    const safe = value => String(value ?? "—");
+    const issueDate = safe(data.issued || dateText(new Date().toISOString()));
+    const title = kind === "quotation" ? "QUOTATION" : "INVOICE";
+    pdf.setFillColor(...navy); pdf.rect(0, 0, pageW, 42, "F");
+    pdf.setFillColor(...blue); pdf.roundedRect(margin, 10, 19, 19, 3, 3, "F");
+    pdf.setTextColor(255,255,255); pdf.setFont("helvetica","bold"); pdf.setFontSize(19); pdf.text("D", margin + 6.2, 23);
+    pdf.setFontSize(17); pdf.text("DIVERS", 43, 18);
+    pdf.setTextColor(112,183,255); pdf.setFontSize(9); pdf.text("DIGITAL SOLUTIONS", 43, 25);
+    pdf.setTextColor(255,255,255); pdf.setFontSize(8); pdf.text("STRATEGY  |  CREATIVITY  |  VISIBILITY", 43, 32);
+    pdf.setFontSize(17); pdf.text(title, right, 19, { align:"right" });
+    pdf.setFontSize(8); pdf.setTextColor(220,230,242); pdf.text(safe(data.number), right, 27, { align:"right" });
+    pdf.setTextColor(...navy); pdf.setFontSize(19); pdf.text(kind === "quotation" ? "Service quotation" : "Payment invoice", margin, 56);
+    pdf.setFontSize(9); pdf.setTextColor(...muted); pdf.text("Prepared by Divers Digital Solutions", margin, 63);
+    let y = 76;
+    pdf.setFillColor(245,248,252); pdf.roundedRect(margin, y, 174, 39, 2, 2, "F");
+    pdf.setFont("helvetica","bold"); pdf.setFontSize(8); pdf.setTextColor(...muted);
+    pdf.text("BILL TO", margin+6, y+8);
+    pdf.setFont("helvetica","bold"); pdf.setFontSize(11); pdf.setTextColor(...navy);
+    pdf.text(safe(data.client || "Client"), margin+6, y+15);
+    pdf.setFont("helvetica","normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
+    pdf.text("Email: " + safe(data.email), margin+6, y+22);
+    pdf.text("Phone: " + safe(data.phone), margin+6, y+28);
+    pdf.text("Booking ref: " + safe(data.booking), 112, y+15);
+    pdf.text("Date issued / sent: " + issueDate, 112, y+22);
+    pdf.text((kind === "quotation" ? "Valid until: " : "Payment due: ") + safe(kind === "quotation" ? data.valid : data.due), 112, y+28);
+    y += 51;
+    pdf.setFillColor(...navy); pdf.rect(margin, y, 174, 10, "F");
+    pdf.setTextColor(255,255,255); pdf.setFont("helvetica","bold"); pdf.setFontSize(8);
+    pdf.text("DESCRIPTION", margin+5, y+6.5); pdf.text("AMOUNT (KES)", right-5, y+6.5, {align:"right"});
+    y += 10;
+    pdf.setTextColor(...navy); pdf.setFont("helvetica","normal"); pdf.setFontSize(9);
+    const description = safe(data.description || data.service || "Agreed services");
+    const descLines = pdf.splitTextToSize(description, 112);
+    pdf.text(descLines, margin+5, y+8);
+    pdf.setFont("helvetica","bold"); pdf.text(safe(kind === "quotation" ? data.total : data.amount).replace(/KSh\\s*/,""), right-5, y+8, {align:"right"});
+    y += Math.max(20, descLines.length*5+12);
+    pdf.setDrawColor(220,228,238); pdf.line(margin,y,right,y);
+    if (kind === "quotation") {
+      pdf.setFont("helvetica","bold"); pdf.setFontSize(13); pdf.setTextColor(...blue);
+      pdf.text("TOTAL QUOTED: " + safe(data.total), right, y+12, {align:"right"});
+      pdf.setFont("helvetica","normal"); pdf.setFontSize(9); pdf.setTextColor(...navy);
+      pdf.text("Startup deposit required (50%): " + safe(data.deposit), margin, y+25);
+      pdf.text("Remaining balance: " + safe(data.balance), margin, y+32);
+      y += 43;
+      pdf.setFontSize(8); pdf.setTextColor(...muted);
+      pdf.text(pdf.splitTextToSize("Terms: This quotation is subject to final agreement on project scope, deliverables and schedule. The 50% startup deposit is payable to commence work. This quotation is not an invoice or proof of payment.", 174), margin, y);
+    } else {
+      pdf.setFont("helvetica","bold"); pdf.setFontSize(13); pdf.setTextColor(...blue);
+      pdf.text("TOTAL DUE NOW: " + safe(data.amount), right, y+12, {align:"right"});
+      if (data.isDeposit) {
+        pdf.setFont("helvetica","normal"); pdf.setFontSize(9); pdf.setTextColor(...navy);
+        pdf.text("Monthly package fee: " + safe(data.fullAmount), margin, y+24);
+        pdf.text("Startup deposit (50%): " + safe(data.amount), margin, y+31);
+        pdf.text("Remaining balance: " + safe(data.balance), margin, y+38);
+        y += 47;
+      } else y += 22;
+      pdf.setFillColor(245,248,252); pdf.roundedRect(margin,y,174,30,2,2,"F");
+      pdf.setFont("helvetica","bold"); pdf.setFontSize(8); pdf.setTextColor(...navy); pdf.text("PAYMENT OPTIONS", margin+5,y+7);
+      pdf.setFont("helvetica","normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
+      pdf.text("M-PESA Send Money: 0717 745 166  |  Till: 3627621", margin+5,y+14);
+      pdf.text("Equity Paybill: 247247  |  Account: 0480185647903", margin+5,y+21);
+      y += 38;
+      pdf.setFontSize(8); pdf.text("This invoice is not proof of payment. A receipt is issued after payment is confirmed.", margin, y);
+    }
+    pdf.setDrawColor(...gold); pdf.setLineWidth(0.8); pdf.line(margin, 276, right, 276);
+    pdf.setFont("helvetica","bold"); pdf.setFontSize(9); pdf.setTextColor(...navy);
+    pdf.text("DIVERS DIGITAL SOLUTIONS", margin, 283);
+    pdf.setFont("helvetica","normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
+    pdf.text("Email: justinhundersonsglobal@gmail.com  |  Phone / WhatsApp: 0717 745 166", margin, 289);
+    pdf.text("Thank you for choosing Divers Digital Solutions.", margin, 295);
+    const filename = safe(data.number).replace(/[^a-z0-9-_]/gi,"_") + ".pdf";
+    pdf.save(filename);
+  } catch (error) {
+    console.error("PDF generation failed:", error);
+    alert("The PDF could not be generated. Please check your internet connection and try again.");
+  }
 }
-
-function printQuotationDocument(quote) {
-  const popup = window.open("", "_blank", "width=820,height=900");
-  if (!popup) { alert("Allow pop-ups to open the printable quotation."); return; }
-  const safe = value => escapeHtml(value ?? "—");
-  popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safe(quote.number)} — Divers Digital Solutions</title><style>
-  body{font:15px Arial,sans-serif;color:#172b49;margin:0;padding:42px;background:#f3f6fa}
-  .sheet{max-width:720px;margin:auto;background:#fff;padding:48px;border:1px solid #e1e7ef}
-  .brand{font-size:24px;font-weight:800;letter-spacing:2px;color:#142744}.brand small{display:block;font-size:11px;letter-spacing:3px;color:#0878df;margin-top:5px}
-  .top{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #efb63d;padding-bottom:24px}
-  h1{font-size:32px;margin:34px 0 8px}.muted{color:#6b7789;font-size:13px}
-  .details{margin:28px 0;padding:18px;background:#f5f8fc;line-height:1.9}
-  table{width:100%;border-collapse:collapse;margin-top:25px}th,td{text-align:left;padding:16px;border-bottom:1px solid #e5eaf0}th{background:#f5f8fc}
-  .total{text-align:right;font-size:22px;font-weight:800;margin-top:25px}.foot{margin-top:55px;border-top:1px solid #e5eaf0;padding-top:18px;color:#6b7789;font-size:12px}
-  @media print{body{background:#fff;padding:0}.sheet{border:0;padding:24px}}
-  </style></head><body><main class="sheet"><div class="top"><div class="brand">DIVERS<small>DIGITAL SOLUTIONS</small></div><div style="text-align:right"><strong>QUOTATION</strong><div class="muted">${safe(quote.number)}</div></div></div>
-  <h1>Service quotation</h1><p class="muted">Prepared by Divers Digital Solutions · Strategy · Creativity · Visibility</p>
-  <div class="details"><strong>Quotation number:</strong> ${safe(quote.number)}<br><strong>Client:</strong> ${safe(quote.client)}<br><strong>Email:</strong> ${safe(quote.email)}<br><strong>Phone:</strong> ${safe(quote.phone)}<br><strong>Booking reference:</strong> ${safe(quote.booking)}<br><strong>Issue date:</strong> ${safe(quote.issued)}<br><strong>Valid until:</strong> ${safe(quote.valid)}</div>
-  <table><thead><tr><th>Description</th><th style="text-align:right">Quoted amount</th></tr></thead><tbody><tr><td>${safe(quote.service)}</td><td style="text-align:right">${safe(quote.total)}</td></tr></tbody></table>
-  <div class="total">Total quoted: ${safe(quote.total)}</div>
-  ${quote.deposit ? '<div class="details"><strong>Startup deposit required (50%):</strong> ' + safe(quote.deposit) + '<br><strong>Remaining balance:</strong> ' + safe(money(Number(quote.amount || 0) * 0.5)) + '</div>' : ""}
-  <div class="foot">This quotation is subject to final agreement on project scope, deliverables and schedule. The 50% startup deposit is payable to commence work. This is a quotation, not an invoice or proof of payment.</div></main><script>window.onload=()=>window.print();</script></body></html>`);
-  popup.document.close();
-}
+function printQuotationDocument(quote) { return buildDiversPdf("quotation", quote); }
+function printInvoiceDocument(invoice) { return buildDiversPdf("invoice", invoice); }
 
 document.querySelector("#portal-quotations")?.addEventListener("click", event => {
   const button = event.target.closest("[data-print-quotation]");
@@ -753,6 +796,7 @@ async function loadClientDashboard(supabase, user) {
         total: money(item.total),
         amount: Number(item.total || 0),
         deposit: money(Number(item.total || 0) * 0.5),
+        balance: money(Number(item.total || 0) - Number(item.total || 0) * 0.5),
         valid: item.valid_until ? dateText(item.valid_until) : "Not specified",
         issued: dateText(item.created_at),
         client: user.user_metadata?.full_name || user.user_metadata?.name || user.email || "Client",
