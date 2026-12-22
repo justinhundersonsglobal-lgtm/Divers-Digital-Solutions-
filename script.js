@@ -169,6 +169,7 @@ function escapeHtml(value) {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
 }
+function makeDocumentNumber(prefix) { const stamp = new Date().toISOString().slice(0,10).replaceAll('-', ''); const suffix = crypto.randomUUID().slice(0,8).toUpperCase(); return prefix + '-' + new Date().getFullYear() + '-' + stamp + '-' + suffix; }
 function money(value) {
   const amount = Number(value || 0);
   return new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 2 }).format(amount);
@@ -310,7 +311,7 @@ document.querySelector("#admin-invoice-form")?.addEventListener("submit", async 
     if (bookingError) throw bookingError;
     const { error } = await supabase.from("invoices").insert({
       booking_id: booking.id,
-      invoice_number: data.invoice_number.trim(),
+      invoice_number: makeDocumentNumber("DVS-INV"),
       amount: Number(data.amount),
       due_date: data.due_date || null,
       status: "Pending"
@@ -381,7 +382,7 @@ document.querySelector("#admin-payment-form")?.addEventListener("submit",async e
     const supabase=await getSupabase(),{data:invoice,error:invoiceError}=await supabase.from("invoices").select("id,invoice_number,amount,booking_id").eq("id",data.invoice_id).single();if(invoiceError)throw invoiceError;
     const {data:prior,error:priorError}=await supabase.from("payments").select("amount").eq("invoice_id",invoice.id);if(priorError)throw priorError;
     const paidBefore=(prior||[]).reduce((sum,p)=>sum+Number(p.amount||0),0),remaining=Number(invoice.amount)-paidBefore,amount=Number(data.amount);if(!Number.isFinite(amount)||amount<=0||amount>remaining+0.00001)throw new Error("Enter an amount no more than the outstanding balance of "+money(remaining)+".");
-    const receipt="DVS-R-"+new Date().getFullYear()+"-"+Date.now().toString().slice(-7);
+    const receipt=makeDocumentNumber("DVS-R");
     const {error:insertError}=await supabase.from("payments").insert({invoice_id:invoice.id,amount,receipt_number:receipt,payment_method:data.payment_method,transaction_reference:data.transaction_reference.trim(),paid_at:data.paid_at,status:"confirmed"});if(insertError)throw insertError;
     const total=paidBefore+amount,status=total>=Number(invoice.amount)-0.00001?"Paid":"Partially Paid";const {error:updateError}=await supabase.from("invoices").update({status}).eq("id",invoice.id);if(updateError)throw new Error("Payment saved but invoice status needs reconciliation: "+updateError.message);
     feedback.textContent="Payment recorded. Receipt "+receipt+" issued. Balance: "+money(Number(invoice.amount)-total)+".";form.reset();await loadAdminDashboard(supabase);
