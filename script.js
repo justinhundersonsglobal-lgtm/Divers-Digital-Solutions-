@@ -245,6 +245,10 @@ async function loadAdminDashboard(supabase) {
   filterAdminBookings();
   const bookingSelect = document.querySelector("#admin-project-booking");
   if (bookingSelect) bookingSelect.innerHTML = '<option value="">Choose a booking</option>' + rows.filter(item => !["closed","declined"].includes(item.status)).map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml((clientNames.get(item.client_id) || "Client") + " — " + (item.service_description || "Service booking") + " (#" + String(item.id).slice(0,8) + ")") + '</option>').join("");
+  const quotationBookingSelect = document.querySelector("#admin-quotation-booking");
+  if (quotationBookingSelect) {
+    quotationBookingSelect.innerHTML = '<option value="">Choose a booking</option>' + rows.filter(item => !["closed","declined"].includes(item.status)).map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml((clientNames.get(item.client_id) || "Client") + " — " + (item.service_description || "Service booking") + " (#" + String(item.id).slice(0,8) + ")") + '</option>').join("");
+  }
   const invoiceBookingSelect = document.querySelector("#admin-invoice-booking");
   if (invoiceBookingSelect) {
     invoiceBookingSelect.innerHTML = '<option value="">Choose a booking</option>' + rows.filter(item => !["closed","declined"].includes(item.status)).map(item => '<option value="' + escapeHtml(item.id) + '" data-client="' + escapeHtml(clientNames.get(item.client_id) || "Client") + '" data-service="' + escapeHtml(item.service_description || "Service booking") + '">' + escapeHtml((clientNames.get(item.client_id) || "Client") + " — " + (item.service_description || "Service booking") + " (#" + String(item.id).slice(0,8) + ")") + '</option>').join("");
@@ -295,6 +299,41 @@ function updateInvoicePreview() {
 document.querySelector("#admin-invoice-form")?.addEventListener("input", updateInvoicePreview);
 document.querySelector("#admin-invoice-form")?.addEventListener("change", updateInvoicePreview);
 updateInvoicePreview();
+
+// Admin quotation creation. The client portal reads these fields from the quotations table.
+document.querySelector("#admin-quotation-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const feedback = document.querySelector("#admin-quotation-feedback");
+  const submit = form.querySelector('button[type="submit"]');
+  const data = Object.fromEntries(new FormData(form).entries());
+  submit.disabled = true;
+  feedback.textContent = "Preparing quotation…";
+  try {
+    const supabase = await getSupabase();
+    const { data: booking, error: bookingError } = await supabase.from("bookings")
+      .select("id").eq("id", data.booking_id).single();
+    if (bookingError) throw bookingError;
+    const { error: quoteError } = await supabase.from("quotations").insert({
+      booking_id: booking.id,
+      quote_number: makeDocumentNumber("DVS-QT"),
+      total: Number(data.total),
+      status: "Sent",
+      valid_until: data.valid_until || null
+    });
+    if (quoteError) throw quoteError;
+    const { error: statusError } = await supabase.from("bookings")
+      .update({ status: "quotation_sent" }).eq("id", booking.id);
+    if (statusError) throw statusError;
+    feedback.textContent = "Quotation sent to the client's dashboard. The booking status has been updated.";
+    form.reset();
+    await loadAdminDashboard(supabase);
+  } catch (error) {
+    feedback.textContent = "Could not send quotation: " + (error.message || "Check quotation table permissions and fields.");
+  } finally {
+    submit.disabled = false;
+  }
+});
 
 // Admin invoice creation. Client-side PDF output uses the browser print dialog.
 document.querySelector("#admin-invoice-form")?.addEventListener("submit", async event => {
