@@ -593,6 +593,7 @@ async function loadClientDashboard(supabase, user) {
   if (bookingSelect) bookingSelect.innerHTML = '<option value="">General review (optional booking)</option>' + clientBookings.map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.service_description || "Booking") + '</option>').join("");
 }
 
+let latestBookingReference = "";
 const bookingForm = document.querySelector("#booking-form");
 bookingForm?.addEventListener("submit", async event => {
   event.preventDefault();
@@ -618,18 +619,27 @@ bookingForm?.addEventListener("submit", async event => {
     if (serviceError) throw serviceError;
     const division = (divisions || []).find(item => item.name.toLowerCase() === data.division.toLowerCase());
     const service = (services || []).find(item => item.name.toLowerCase() === data.service.toLowerCase());
-    const { error } = await supabase.from("bookings").insert({
+    const { data: createdBooking, error } = await supabase.from("bookings").insert({
       client_id: user.id,
       division_id: division?.id || null,
       service_id: service?.id || null,
       service_description: data.service + " — " + data.details,
       status: "received"
-    });
+    }).select("id").single();
     if (error) throw error;
-    result.textContent = "Your booking has been submitted successfully. You can track it in your client dashboard.";
+    latestBookingReference = createdBooking?.id || "";
+    result.textContent = "Your booking has been received. Divers will confirm the quotation and deposit amount. You can review payment methods below, but please wait for the confirmed amount before paying.";
     bookingForm.reset();
     await refreshAuthState(user);
-    dashboard?.scrollIntoView({ behavior: "smooth" });
+    const paymentPanel = document.querySelector("#payment-options");
+    const payToggle = document.querySelector("#pay-now-toggle");
+    if (paymentPanel) paymentPanel.hidden = false;
+    if (payToggle) {
+      payToggle.setAttribute("aria-expanded", "true");
+      const arrow = payToggle.querySelector(".pay-now-arrow");
+      if (arrow) arrow.textContent = "−";
+    }
+    document.querySelector("#cart")?.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (error) {
     result.textContent = "We could not submit your booking: " + (error.message || "Please try again.");
   } finally {
@@ -785,7 +795,7 @@ document.querySelector("#send-payment-proof")?.addEventListener("click", () => {
   }
   const total = serviceCart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const order = serviceCart.length ? serviceCart.map(item => item.quantity + " × " + item.name).join(", ") : "Please help identify my payment";
-  const message = "Hello Divers Digital Solutions, I am submitting payment confirmation for manual verification.\\n\\nServices: " + order + "\\nEstimated cart total: " + cartMoney(total) + "\\n\\nTransaction message / code:\\n" + reference;
+  const message = "Hello Divers Digital Solutions, I am submitting payment confirmation for manual verification.\\n\\nBooking reference: " + (latestBookingReference ? latestBookingReference.slice(0,8) : "Please identify my booking") + "\\nServices: " + order + "\\nEstimated cart total: " + cartMoney(total) + "\\n\\nTransaction message / code:\\n" + reference;
   const url = "https://wa.me/254717745166?text=" + encodeURIComponent(message);
   window.open(url, "_blank", "noopener,noreferrer");
   if (feedback) feedback.textContent = "WhatsApp opened with your confirmation message. Review it and press Send there.";
