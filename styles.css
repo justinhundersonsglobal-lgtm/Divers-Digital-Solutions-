@@ -678,3 +678,9 @@ body.app-shell .trust-strip,
 body.app-shell footer,
 body.app-shell .bottom-nav { display: none !important; }
 body.app-shell main { padding-bottom: 0 !important; }
+
+/* Updated red, yellow and black identity from the new Divers logo. */
+.topbar{height:112px}
+.brand-logo{width:190px;max-height:102px;object-fit:contain}
+@media(max-width:520px){.topbar{height:104px;padding:0 4%}.brand-logo{width:148px;max-height:94px}}
+:root{--brand-red:#e50914;--brand-yellow:#f5b800;--brand-black:#050505}
