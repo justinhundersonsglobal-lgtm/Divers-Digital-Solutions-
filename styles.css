@@ -684,3 +684,20 @@ body.app-shell main { padding-bottom: 0 !important; }
 .brand-logo{width:190px;max-height:102px;object-fit:contain}
 @media(max-width:520px){.topbar{height:104px;padding:0 4%}.brand-logo{width:148px;max-height:94px}}
 :root{--brand-red:#e50914;--brand-yellow:#f5b800;--brand-black:#050505}
+
+
+/* Restored main menu alongside the updated Divers identity. */
+.topbar{position:relative}
+.topbar nav{display:flex!important;align-items:center;gap:18px}
+.topbar nav>a{color:var(--brand-black);font-weight:800;font-size:13px;text-decoration:none}
+.topbar nav>a:hover{color:var(--brand-red)}
+.menu-toggle{display:none!important;background:transparent;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;color:var(--brand-black);font-size:23px;line-height:1;cursor:pointer}
+@media(max-width:650px){
+  .topbar{height:84px;padding:0 4%}
+  .brand-logo{width:148px;max-height:72px}
+  .menu-toggle{display:block!important}
+  body.app-shell .topbar .menu-toggle{display:block!important}
+  .topbar nav,body.app-shell .topbar nav{display:none!important;position:absolute;z-index:1000;top:100%;left:0;right:0;background:#fff;padding:18px 6%;flex-direction:column;align-items:stretch;gap:14px;box-shadow:0 12px 22px #0002}
+  .topbar nav.open,body.app-shell .topbar nav.open{display:flex!important}
+  .topbar nav>a{padding:8px 0}
+}
