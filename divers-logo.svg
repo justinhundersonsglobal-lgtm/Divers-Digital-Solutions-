@@ -1,13 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 150" role="img" aria-labelledby="title desc">
-<title id="title">Divers Digital Solutions</title><desc id="desc">Blue geometric D mark with the Divers Digital Solutions wordmark.</desc>
-<defs><linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#16a8ef"/><stop offset="1" stop-color="#0644b8"/></linearGradient></defs>
-<g transform="translate(8 10)">
-<path d="M18 18h52c49 0 78 24 78 56s-29 56-78 56H18V18zm42 28v56h12c26 0 39-9 39-28S98 46 72 46H60z" fill="url(#blue)"/>
-<path d="M15 18L2 31v16l13-13zm0 34L2 65v16l13-13zm0 34L2 99v16l13-13z" fill="#16a8ef"/>
-<path d="M76 52l36 22-36 22z" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" role="img" aria-labelledby="title desc">
+<title id="title">Divers Digital Solutions</title><desc id="desc">Red, yellow and black digital growth logo with a laptop chart and the slogan Your Business Visibility, Our Priority.</desc>
+<rect width="720" height="480" fill="#fff"/>
+<g transform="translate(0 0)">
+<path d="M205 40 75 205l22 26L235 78 205 40Z" fill="#e50914"/><path d="M222 83 86 277l29 31L250 104Z" fill="#e50914"/>
+<path d="M278 26 502 119 480 192 527 206 567 128 301 18Z" fill="#f5b800"/>
+<path d="M278 26 165 304 300 345 354 345 209 318 312 68 500 147 480 192 527 206 567 128Z" fill="#f5b800"/>
+<path d="M330 120v98h27v-69h34c30 0 47 17 47 41 0 23-17 40-47 40h-34v22h36c45 0 73-25 73-62 0-38-28-63-73-63h-63Z" fill="#f5b800"/>
+<path d="M383 135v69h11c20 0 31-9 31-25 0-17-11-25-31-25h-11v-19Z" fill="#e50914"/>
+<g transform="translate(280 225)">
+<path d="M30 6h235q10 0 8 10l-17 103q-2 10-13 10H9q-10 0-8-10L18 18Q20 6 30 6Z" fill="#050505"/>
+<path d="M34 15h222l-15 97H18Z" fill="#fff"/>
+<rect x="46" y="76" width="18" height="28" fill="#080808"/><rect x="76" y="62" width="18" height="42" fill="#080808"/><rect x="106" y="43" width="18" height="61" fill="#080808"/><rect x="136" y="70" width="18" height="34" fill="#e50914"/>
+<path d="M128 62 223 4l-10-12 54-18-15 56-9-14-104 66Z" fill="#e50914"/>
+<path d="M-28 131h300l-42 18H8Z" fill="#050505"/>
+<path d="M31 137h183" stroke="#fff" stroke-width="4"/>
 </g>
-<text x="180" y="72" font-family="Arial,sans-serif" font-size="49" font-weight="800" letter-spacing="1" fill="#10254d">DIVERS</text>
-<text x="182" y="108" font-family="Arial,sans-serif" font-size="24" font-weight="700" letter-spacing="1.5" fill="#0864ce">DIGITAL SOLUTIONS</text>
-<path d="M182 121h270" stroke="#16a8ef" stroke-width="2"/>
-<text x="182" y="143" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2" fill="#53627b">STRATEGY · CREATIVITY · VISIBILITY</text>
+<path d="M432 380c111-13 190-59 213-111 10-23 2-43-18-58 48 13 65 51 40 87-35 51-115 82-235 94Z" fill="#e50914"/>
+<path d="M461 388c92-8 153-32 191-65-29 41-94 66-191 65Z" fill="#f5b800"/>
+</g>
+<text x="40" y="405" font-family="Arial,sans-serif" font-size="82" font-weight="900" letter-spacing="-3" fill="#e50914">DIVERS</text>
+<text x="329" y="405" font-family="Arial,sans-serif" font-size="82" font-weight="900" letter-spacing="-4" fill="#050505">DIGITAL</text>
+<path d="M40 428h110M570 428h110" stroke="#e50914" stroke-width="6"/>
+<text x="360" y="448" text-anchor="middle" font-family="Arial,sans-serif" font-size="31" font-weight="800" letter-spacing="10" fill="#050505">SOLUTIONS</text>
+<text x="360" y="473" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="800" letter-spacing="3" fill="#050505">YOUR BUSINESS VISIBILITY, OUR PRIORITY</text>
 </svg>
